@@ -686,14 +686,19 @@ footer { color: #777983; background: #08090a; border-color: #202126; }
 
 /* One continuous workspace: sections are separated by rhythm, not cards. */
 body::before { display: none; }
-body { background: #050506; }
+body {
+  background:
+    radial-gradient(circle at 16% 4%, rgba(92, 58, 154, .16), transparent 38%),
+    radial-gradient(circle at 88% 18%, rgba(74, 49, 126, .11), transparent 34%),
+    #080611;
+}
 .workspace-content {
   max-width: 1120px;
   overflow: hidden;
-  background: #121318;
-  border: 1px solid #30323a;
+  background: #15131d;
+  border: 1px solid #39344a;
   border-radius: 8px;
-  box-shadow: 0 32px 90px rgba(0, 0, 0, .5);
+  box-shadow: 0 32px 100px rgba(20, 10, 45, .55);
 }
 .workspace-content .hero {
   margin: 0;
