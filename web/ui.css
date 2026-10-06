@@ -684,6 +684,46 @@ input::placeholder, textarea::placeholder { color: #666872; }
 .auth form { background: #101114; border-color: #292a30; }
 footer { color: #777983; background: #08090a; border-color: #202126; }
 
+/* One continuous workspace: sections are separated by rhythm, not cards. */
+body::before { display: none; }
+.workspace-content {
+  max-width: 1120px;
+  overflow: hidden;
+  background: rgba(13, 14, 17, .94);
+  border: 1px solid #202126;
+  border-radius: 8px;
+}
+.workspace-content .hero {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+.saved { margin: 0; padding: 24px 28px; border-bottom: 1px solid var(--line); }
+.saved .section-head { margin-bottom: 14px; }
+.saved-list button { padding: 10px 0; background: transparent; border: 0; border-radius: 0; }
+#planner-form .form-panel {
+  margin: 0;
+  padding: 32px 28px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+#planner-form > .primary { width: calc(100% - 56px); margin: 22px 28px 28px; }
+.results { margin: 0; padding: 32px 28px; border-top: 1px solid var(--line); }
+.results .panel, .results .result-title {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.results .result-title { margin: 0; padding: 0 0 26px; border-bottom: 1px solid var(--line); }
+.results .metrics { margin: 0; border-radius: 0; }
+.results .next-actions-panel { margin: 0; padding: 28px 0; border-bottom: 1px solid var(--line); }
+.results .refine { margin: 0; padding: 28px 0; border-bottom: 1px solid var(--line); }
+.results .result-details { margin-top: 20px; }
+.results .result-details-body > .panel, .results .result-grid { border-bottom: 1px solid var(--line); }
+
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes progress-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes step-on { to { opacity: 1; } }
@@ -733,6 +773,9 @@ footer { color: #777983; background: #08090a; border-color: #202126; }
   .advanced-fields summary small { display: none; }
   .next-actions { grid-template-columns: 1fr; }
   .result-details > summary small { display: none; }
+  .workspace-content { border-inline: 0; border-radius: 0; }
+  .saved, #planner-form .form-panel, .results { padding-inline: 22px; }
+  #planner-form > .primary { width: calc(100% - 44px); margin-inline: 22px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
