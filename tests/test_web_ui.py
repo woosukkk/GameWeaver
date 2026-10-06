@@ -11,7 +11,11 @@ class WebUITests(unittest.TestCase):
         css = (ROOT / "web" / "ui.css").read_text(encoding="utf-8")
         js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
 
-        self.assertIn('href="/ui.css?v=10"', html)
+        self.assertIn('href="/ui.css?v=11"', html)
+        self.assertIn('게임 개발에서 <em>무엇을, 누가, 언제 만들지</em>', html)
+        self.assertIn('게임 프로젝트 입력', html)
+        self.assertIn('개발 업무 분해', html)
+        self.assertIn('담당자·일정 추천', html)
         self.assertIn('@keyframes ambient-drift', css)
         self.assertIn('@keyframes light-sweep', css)
         self.assertIn('@keyframes page-ambient-drift', css)
