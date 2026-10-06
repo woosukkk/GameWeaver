@@ -549,6 +549,88 @@ input:focus, select:focus, textarea:focus { border-color: #8b8fd4; box-shadow: 0
 .auth button { background: var(--accent); }
 footer { background: #191a1d; }
 
+/* Dark cinematic workspace inspired by Linear's restrained brand surfaces. */
+:root {
+  color-scheme: dark;
+  --ink: #f1f1f3;
+  --paper: #08090a;
+  --card: #101114;
+  --muted: #92949d;
+  --line: #25262b;
+  --nav: #0b0c0e;
+  --teal: #8b8ff5;
+  --accent: #777cf0;
+  --accent-soft: #20213a;
+  --cyan: #8bc8c6;
+  --lime: #292a30;
+}
+body {
+  background:
+    radial-gradient(circle at 18% 5%, rgba(103, 111, 238, .09), transparent 24%),
+    radial-gradient(circle at 82% 28%, rgba(83, 170, 160, .055), transparent 20%),
+    var(--paper);
+}
+.topbar { background: rgba(8, 9, 10, .88); border-color: #202126; backdrop-filter: blur(18px); }
+.mark { color: #0d0e10; background: #e8e8eb; }
+.account button { color: #c9cad0; background: #15161a; border-color: #2c2d33; }
+.workspace-nav { background: #0c0d10; border: 1px solid #202126; }
+.workspace-nav > div:first-child { border-color: #25262b; }
+.workspace-nav > a { color: #8f919a; }
+.workspace-nav > a:first-of-type, .workspace-nav > a:hover, .workspace-nav > a:focus-visible { color: #f4f4f5; background: #202126; }
+.nav-note { color: #b7b8bf; background: #111216; border-color: #292a30; }
+.nav-note b { color: #e7e7ea; }
+.hero {
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 76% 24%, rgba(126, 133, 255, .45) 0 2px, rgba(126, 133, 255, .08) 3px, transparent 10px),
+    radial-gradient(circle at 84% 64%, rgba(92, 196, 187, .34) 0 2px, transparent 9px),
+    radial-gradient(circle at 68% 78%, rgba(102, 110, 236, .28) 0 2px, transparent 8px),
+    radial-gradient(circle at 91% 18%, rgba(74, 164, 115, .24) 0 2px, transparent 9px),
+    linear-gradient(125deg, #111216 0%, #0c0d10 68%, #101217 100%);
+  border-color: #28292e;
+}
+.hero .eyebrow { color: #9095f5; }
+.hero h1, .hero h1 em { color: #f5f5f6; }
+.hero > p:last-child { color: #9a9ca5; }
+.saved .section-head h2, .section-head h2, .panel-title h3, .refine h3 { color: #eeeeF1; }
+.saved-list button { color: var(--ink); background: #101114; border-color: var(--line); box-shadow: none; }
+.saved-list button small { color: var(--muted); }
+.panel, .result-title { background: rgba(16, 17, 20, .96); border-color: var(--line); }
+.section-head > span { color: #b7b9c2; background: #222329; }
+.section-head p, .refine p, .input-guide span { color: var(--muted); }
+label { color: #b5b6bd; }
+input, select, textarea { color: #e8e8eb; background: #15161a; border-color: #303137; }
+input:hover, select:hover, textarea:hover { border-color: #464850; }
+input:focus, select:focus, textarea:focus { color: #fff; background: #18191e; border-color: #797fdf; box-shadow: 0 0 0 3px rgba(119, 124, 240, .12); }
+input::placeholder, textarea::placeholder { color: #666872; }
+.advanced-fields, .member-extra { color: var(--ink); background: #131417; border-color: #292a2f; }
+.advanced-fields summary, .member-extra summary { color: #d9d9dd; }
+.advanced-body, .member-extra > .grid, .member { border-color: var(--line); }
+.toggle { color: #c5c6cc; background: #15161a; border-color: #34353b; }
+.ghost { color: #c4c6ff; background: #20213a; border-color: #353765; }
+.primary { color: #fff; background: #676ce3; }
+.primary:hover { background: #757af0; }
+.result-breadcrumb, .result-title p:last-child { color: var(--muted); }
+.result-live, .badge { color: #b9bcff; background: #1e2039; border-color: #343762; }
+.metrics, .next-actions { background: var(--line); }
+.metric, .next-actions article { color: var(--ink); background: #111216; }
+.metric b, .next-actions h4, .next-actions p { color: #f0f0f2; }
+.metric span, .next-actions small { color: var(--muted); }
+.next-actions-panel { border-color: #343762; }
+.task { border-color: var(--line); }
+.task h4 { color: #ededf0; }
+.task p { color: var(--muted); }
+.task-score, .chip, .flow span { color: #c6c7ce; background: #15161a; border-color: #303137; }
+.task-score b { color: #aeb1ff; }
+.bar { background: #292a30; }
+.bar i { background: #777cf0; }
+.result-details > summary { background: #15161a; border: 1px solid #292a30; }
+.refine-row button, .result-actions button, .feedback-panel button, .retrospective-panel button { color: #f2f2f4; background: #292a30; }
+.result-actions .danger { background: #6f2937; }
+.auth::before { background: #0b0c0e; }
+.auth form { background: #101114; border-color: #292a30; }
+footer { color: #777983; background: #08090a; border-color: #202126; }
+
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes progress-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes step-on { to { opacity: 1; } }
