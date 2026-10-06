@@ -11,7 +11,7 @@ class WebUITests(unittest.TestCase):
         css = (ROOT / "web" / "ui.css").read_text(encoding="utf-8")
         js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
 
-        self.assertIn('href="/ui.css?v=3"', html)
+        self.assertIn('href="/ui.css?v=4"', html)
         self.assertIn('src="/app.js?v=4"', html)
         self.assertIn('class="planning-progress"', html)
         self.assertIn('class="result-heading"', html)
