@@ -686,12 +686,14 @@ footer { color: #777983; background: #08090a; border-color: #202126; }
 
 /* One continuous workspace: sections are separated by rhythm, not cards. */
 body::before { display: none; }
+body { background: #050506; }
 .workspace-content {
   max-width: 1120px;
   overflow: hidden;
-  background: rgba(13, 14, 17, .94);
-  border: 1px solid #202126;
+  background: #121318;
+  border: 1px solid #30323a;
   border-radius: 8px;
+  box-shadow: 0 32px 90px rgba(0, 0, 0, .5);
 }
 .workspace-content .hero {
   margin: 0;
