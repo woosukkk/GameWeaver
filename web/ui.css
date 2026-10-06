@@ -570,6 +570,26 @@ body {
     radial-gradient(circle at 82% 28%, rgba(83, 170, 160, .055), transparent 20%),
     var(--paper);
 }
+body::before {
+  content: '';
+  display: block;
+  position: fixed;
+  inset: -16%;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 8% 18%, rgba(113, 120, 246, .32) 0 2px, transparent 9px),
+    radial-gradient(circle at 26% 72%, rgba(75, 178, 164, .24) 0 2px, transparent 10px),
+    radial-gradient(circle at 44% 38%, rgba(122, 128, 248, .22) 0 2px, transparent 9px),
+    radial-gradient(circle at 63% 84%, rgba(67, 147, 94, .2) 0 2px, transparent 10px),
+    radial-gradient(circle at 78% 23%, rgba(95, 102, 220, .3) 0 2px, transparent 10px),
+    radial-gradient(circle at 94% 61%, rgba(73, 177, 170, .24) 0 2px, transparent 10px),
+    linear-gradient(112deg, transparent 35%, rgba(117, 123, 231, .018) 49%, rgba(90, 175, 164, .014) 52%, transparent 66%);
+  filter: blur(3px);
+  opacity: .5;
+  animation: page-ambient-drift 24s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+main, footer { position: relative; z-index: 1; }
 .topbar { background: rgba(8, 9, 10, .88); border-color: #202126; backdrop-filter: blur(18px); }
 .mark { color: #0d0e10; background: #e8e8eb; }
 .account button { color: #c9cad0; background: #15161a; border-color: #2c2d33; }
@@ -676,6 +696,10 @@ footer { color: #777983; background: #08090a; border-color: #202126; }
   42%, 64% { opacity: 1; }
   86%, 100% { transform: translate3d(20%, 0, 0) rotate(-6deg); opacity: 0; }
 }
+@keyframes page-ambient-drift {
+  from { transform: translate3d(-2%, 1%, 0) scale(1); }
+  to { transform: translate3d(4%, -3%, 0) scale(1.06); }
+}
 
 @media (max-width: 980px) {
   #workspace { grid-template-columns: 1fr; padding-top: 26px; }
@@ -713,5 +737,5 @@ footer { color: #777983; background: #08090a; border-color: #202126; }
 
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; }
-  .planning-orb, .planning-progress li, .hero::before, .hero::after { animation: none !important; opacity: 1; }
+  .planning-orb, .planning-progress li, .hero::before, .hero::after, body::before { animation: none !important; opacity: 1; }
 }
