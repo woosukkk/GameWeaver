@@ -274,6 +274,30 @@ python app.py
 
 AI 계획을 사용하려면 `.env`에 `OPENAI_API_KEY`를 설정합니다. 모델은 기본적으로 `gpt-5.6-terra`이며 `OPENAI_MODEL`로 바꿀 수 있습니다. 키가 없거나 API 호출이 실패하면 규칙 기반 계획으로 자동 전환합니다. 구현은 OpenAI [Responses API](https://developers.openai.com/api/reference/cli/resources/responses/methods/create)와 strict JSON Schema Structured Outputs를 사용하며 API 응답 저장은 끕니다.
 
+### 로컬 하이브리드 검색
+
+영문 자료를 한국어로 검색하려면 선택 의존성과 공개 모델을 한 번 설치하고 인덱스를 만듭니다. 별도 벡터 DB 서버나 임베딩 API 키는 필요하지 않습니다.
+
+```powershell
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r requirements-rag.txt
+python scripts/build_knowledge_index.py --download-model
+```
+
+공개 지식 요약 75건과 포스트모템 440건을 [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small)의 384차원 임베딩으로 변환해 Qdrant Local에 저장합니다. `query:`/`passage:` 접두사와 정규화를 적용하고, 다운로드 시 확정한 모델 commit SHA·자료 해시·라이브러리 버전을 `.rag-index/manifest.json`에 기록합니다. `.rag-index/`와 `.model-cache/`는 Git에서 제외합니다. 모델 다운로드는 위 빌드 명령에서만 허용하며 앱 검색은 로컬 캐시만 읽습니다.
+
+기본 `GAMEWEAVER_RAG_MODE=hybrid`는 키워드·태그 순위와 벡터 순위를 RRF로 결합합니다. `lexical`, `vector`로 각각 비교할 수 있습니다. 엔진·플랫폼 적용 범위를 필터링한 뒤 기본 4건(지식 요약 2건, 사례 2건)을 전달합니다. 인덱스 누락·자료 변경·버전 불일치·잠금·모델 로드 실패 시 키워드 검색으로 전환하고 결과의 `retrieval_method`와 `retrieval_warning`에 이유를 남깁니다. 자료나 의존성을 바꾸면 인덱스를 다시 만듭니다.
+
+사용자 GDD·플레이테스트 문서는 기존 MySQL FULLTEXT 검색과 소유자 범위를 유지하며 공개 벡터 인덱스에 넣지 않습니다. `--index-dir`, `--model-cache`로 저장 경로를 지정할 수 있으며 모델 캐시는 인덱스 폴더 밖에 둡니다. 오프라인 재빌드는 `--revision <manifest의 40자리 SHA>`를 지정합니다.
+
+검색 모드 비교는 `python scripts/check_retrieval.py`로 재실행합니다. 실제 로컬 모델·API 검증 결과와 남은 제한은 [기술 검증 기록](docs/technical-validation.md)에 정리했습니다.
+
+### 계획 도구와 업무 완료 기준
+
+단일 Planning Agent가 등록된 `search_knowledge`, `validate_plan`, `preview_assignment`만 호출합니다. 검색은 공개 근거만 추가하고 나머지 도구는 기존 배정·일정·검증 함수를 실행합니다. 도구는 저장·확정을 수행하지 않습니다. 재검증을 포함해 모델 호출 최대 3회, 도구 호출 최대 6회이며 동일 도구·입력 반복과 중복 호출 ID를 차단합니다. API 요청에는 남은 시간 제한을 적용하고 각 모델·도구 실행 전후에 60초 예산을 확인합니다. 초기 검색과 동기 CPU 연산을 강제로 취소하는 시간 제한은 아닙니다. `ai.tool_trace`에는 도구명·상태·호출 수·토큰 수만 남깁니다.
+
+각 업무는 `deliverables`(산출물), `acceptance_criteria`(관찰 가능한 완료 기준), `evidence_source_ids`를 포함하며 화면과 MySQL 결과 JSON에 보존합니다. 규칙 기반 업무는 `knowledge/common/task-contracts.json`의 40개 템플릿을 사용합니다. 템플릿이 없는 기능은 검토가 필요한 초안으로 표시합니다. AI의 잘못된 필드와 검색 범위 밖 근거 ID는 검증 오류로 처리하고, 예전 저장 결과는 그대로 열 수 있습니다. 최종 배정·의존성·가용 시간 검사는 코드가 수행하며 완료 기준의 실제 충족 여부는 팀이 확인합니다.
+
 ## API
 
 - `GET /api/health`: 상태 확인
@@ -294,13 +318,14 @@ AI 계획을 사용하려면 `.env`에 `OPENAI_API_KEY`를 설정합니다. 모�
 현재 버전은 Single Planning Agent와 규칙 기반 fallback을 모두 실행할 수 있는 MVP다.
 
 - 완료: 확장된 프로젝트·팀원 Form, 외부 지식 기반 Harness, AI 태스크·핵심 루프 생성, 스킬 매칭, 배정, 작업량·일정 계산, 수정 요청, 결과 UI
-- Planning Agent: OpenAI Responses API의 strict Structured Outputs 사용, Validator 오류를 전달해 최대 2회 자동 Retry
-- RAG: 포스트모템 440건과 엔진·장르·플랫폼·공개 이슈 지식을 검색하고, 사용자별 GDD·플레이테스트 문서와 함께 Planning Agent에 전달
+- Planning Agent: strict Structured Outputs와 등록된 읽기 전용 도구 3개 사용, Validator 재검증까지 모델 호출 총 3회로 제한
+- RAG: 공개 자료 515건의 로컬 벡터·키워드 하이브리드 검색, 사용자별 문서는 MySQL FULLTEXT 검색 후 별도 전달
+- 업무 명세: 산출물·완료 기준·근거 ID 생성, 검증, 저장 및 화면 표시
 - 전용 데이터 보유: Roguelike, Visual Novel, RPG, Puzzle, Platformer, Simulation, Action
 - 엔진 데이터 보유: Unity, Unreal Engine, Godot
 - 저장: 프로젝트 입력, 생성 결과와 수정 이력을 MySQL에 저장하고 최근 계획 조회
 - 검증 완료: 결과 구조, 필수·중복·미배정 태스크, 존재하지 않는 팀원, 작업량 초과, dependency 누락·순환, 일정 초과, 70% 초과 업무 편중
-- 후속 개선: 실제 프로젝트 데이터에 따른 작업 시간·매칭 가중치 보정, 인증과 사용자별 저장소, 운영 환경 배포
+- 후속 개선: 실제 프로젝트 데이터에 따른 작업 시간·매칭 가중치 보정, 독립 정답셋 기반 검색·생성 품질 평가, 운영 환경 배포
 
 도메인 지식은 아래 `knowledge/` 구조로 분리한다. 현재 공통 규칙·역할, Roguelike, Visual Novel, Unity, Unreal Engine, Godot 데이터가 구성되어 있다.
 
