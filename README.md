@@ -77,7 +77,7 @@ GameWeaver는 단순히 LLM에 팀원 정보를 넣고 역할을 추천받는 �
 
 ## GameWeaver가 보유해야 할 도메인 컨텍스트
 
-사용자가 매번 설명할 필요가 없는 게임 개발 지식은 GameWeaver 내부 데이터로 관리한다. 정적 JSON 지식과 출처가 명확한 공개 데이터셋을 로컬 검색해 Planning Agent에 전달한다. 현재 규모에서는 별도 Vector DB 없이 검색하며, 비정형 문서가 수천 건 이상 쌓이고 검색 누락이 측정될 때 임베딩 검색으로 전환한다.
+사용자가 매번 설명할 필요가 없는 게임 개발 지식은 GameWeaver 내부 데이터로 관리한다. 정적 JSON 지식과 출처가 명확한 공개 데이터셋을 로컬 벡터·키워드 하이브리드 검색으로 Planning Agent에 전달한다. 프로젝트·사용자 문서는 MySQL에 보존하고 공개 자료의 검색 인덱스는 Qdrant Local로 분리한다.
 
 ### 공통 개발 단계
 
@@ -298,6 +298,18 @@ python scripts/build_knowledge_index.py --download-model
 
 각 업무는 `deliverables`(산출물), `acceptance_criteria`(관찰 가능한 완료 기준), `evidence_source_ids`를 포함하며 화면과 MySQL 결과 JSON에 보존합니다. 규칙 기반 업무는 `knowledge/common/task-contracts.json`의 40개 템플릿을 사용합니다. 템플릿이 없는 기능은 검토가 필요한 초안으로 표시합니다. AI의 잘못된 필드와 검색 범위 밖 근거 ID는 검증 오류로 처리하고, 예전 저장 결과는 그대로 열 수 있습니다. 최종 배정·의존성·가용 시간 검사는 코드가 수행하며 완료 기준의 실제 충족 여부는 팀이 확인합니다.
 
+### 일정 초과 시 MVP 범위 축소
+
+저장된 계획의 공수나 의존성 일정이 초과하면 결과 상단에 필수 유지·축소 가능·다음 버전 연기 작업과 전후 예상 공수·일정·검증 결과를 표시합니다. 사용자 필수 기능, `mandatory=true`인 업무와 이들의 모든 선행 작업은 유지합니다. 선택 업무를 연기할 때 그 업무가 필요한 후속 선택 업무도 함께 연기합니다. 남은 업무의 예상 시간을 임의로 낮추지 않습니다.
+
+적용 버튼은 서버에 저장된 원본으로 다시 계산하여 새 `draft` 버전을 만들고 원본을 부모 계획으로 연결합니다. 새 입력의 제외 기능에도 연기한 작업을 넣으며, 이후 생성·수정에서 같은 이름이 다시 포함되면 검증 오류가 됩니다. 이름이 달라지거나 여러 작업으로 분해된 기능의 의미상 일치까지 자동 판정하지는 않습니다. 원본 계획과 실측 기록은 변경하지 않으며, 새 버전에서 확정 여부를 다시 결정합니다.
+
+기간·인원·가용 시간을 고려해 시간 초과를 줄이는 선택 업무 묶음을 순차적으로 찾습니다. 전체 조합의 최적해를 보장하지 않습니다. 필수 작업만으로도 초과하면 그 사실과 남은 오류를 표시합니다. 검증에 실패한 계획은 화면에서도 확정을 막습니다. 작업 명세나 의존성 자체가 잘못된 계획은 먼저 재생성해야 합니다.
+
+규칙 데이터는 기본적으로 필수로 취급하고, 현재 Puzzle의 `Hint System`만 명시적인 선택 업무로 설정합니다. 사용자가 이를 필수 기능으로 입력하면 다시 보호합니다. 다른 장르에서도 AI가 선택 업무로 구분한 작업은 같은 보호·검증 규칙으로 제안할 수 있습니다. 추가 장르의 선택 업무는 도메인 검토 후 데이터에 명시합니다. 예전 저장 계획의 필수 표시를 자동으로 낮추지는 않습니다.
+
+범위 축소 조회는 프로젝트 멤버에게 허용하고 적용은 소유자·편집자에게만 허용합니다. 저장 트랜잭션에서 편집 권한을 다시 확인하고, 프로젝트 단위 잠금은 커밋·롤백 이후 연결이 종료될 때 해제합니다. 추가 DB 마이그레이션이나 외부 API 호출은 필요하지 않습니다. [범위 축소 검증 기록](docs/mvp-scope-validation.md)에 실제 확인 범위와 한계를 정리했습니다.
+
 ## API
 
 - `GET /api/health`: 상태 확인
@@ -305,6 +317,8 @@ python scripts/build_knowledge_index.py --download-model
 - `GET /api/projects/{id}`: 저장된 입력과 계획 조회
 - `POST /api/plan`: 프로젝트와 팀 정보를 분석해 계획 생성
 - `POST /api/refine`: 기존 계획에 수정 제약조건을 적용해 재배정
+- `GET /api/plans/{id}/scope-reduction`: 저장된 계획의 MVP 범위 축소안과 전후 검증 조회
+- `POST /api/plans/{id}/scope-reduction`: 본문 `{}`로 축소안을 새 초안 버전에 적용, 새 입력도 반환
 - `POST /api/documents`: 프로젝트 GDD 또는 플레이테스트 문서 저장 (`project_key`, `document_type`, `title`, `content`, 선택 `source_url`)
 
 예제 요청은 `examples/project.json`에 있습니다.
@@ -321,6 +335,7 @@ python scripts/build_knowledge_index.py --download-model
 - Planning Agent: strict Structured Outputs와 등록된 읽기 전용 도구 3개 사용, Validator 재검증까지 모델 호출 총 3회로 제한
 - RAG: 공개 자료 515건의 로컬 벡터·키워드 하이브리드 검색, 사용자별 문서는 MySQL FULLTEXT 검색 후 별도 전달
 - 업무 명세: 산출물·완료 기준·근거 ID 생성, 검증, 저장 및 화면 표시
+- MVP 범위 축소: 필수·선행 작업 보호, 선택 업무 연기 제안, 전후 검증과 새 버전 적용
 - 전용 데이터 보유: Roguelike, Visual Novel, RPG, Puzzle, Platformer, Simulation, Action
 - 엔진 데이터 보유: Unity, Unreal Engine, Godot
 - 저장: 프로젝트 입력, 생성 결과와 수정 이력을 MySQL에 저장하고 최근 계획 조회
