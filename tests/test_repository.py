@@ -1,7 +1,7 @@
 import unittest
 import json
 from datetime import datetime
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from gameweaver.repository import ProjectRepository, mysql_config
 
@@ -84,6 +84,81 @@ class FakeConnector:
     def connect(self, **config):
         self.config = config
         return FakeConnection(self)
+
+
+class RepositoryLockingTests(unittest.TestCase):
+    def setUp(self):
+        self.repository = ProjectRepository.__new__(ProjectRepository)
+        self.repository.config = {"database": "gameweaver"}
+        self.repository.connector = Mock()
+        self.connection = self.repository.connector.connect.return_value
+        self.cursor = self.connection.cursor.return_value
+        self.cursor.lastrowid = 7
+        self.events = []
+        self.connection.commit.side_effect = lambda: self.events.append("commit")
+        self.connection.rollback.side_effect = lambda: self.events.append("rollback")
+        self.cursor.close.side_effect = lambda: self.events.append("cursor_close")
+        self.connection.close.side_effect = lambda: self.events.append("connection_close")
+        self.cursor.execute.side_effect = self.record_query
+        self.cursor.fetchone.side_effect = self.fetchone
+
+    def record_query(self, query, params=None):
+        if "GET_LOCK" in query:
+            self.events.append("get_lock")
+        elif "INSERT INTO plans(" in query:
+            self.events.append("insert")
+
+    def fetchone(self):
+        query = self.cursor.execute.call_args.args[0]
+        if "SELECT role FROM project_members" in query:
+            return {"role": "owner"}
+        if "GET_LOCK" in query:
+            return {"acquired": 1}
+        if "MAX(version)" in query:
+            return {"version": 1}
+        raise AssertionError(query)
+
+    def save(self, project_key="project-1", user_id=1):
+        return self.repository.save({"project": {"name": "테스트", "id": project_key}}, {"tasks": []}, user_id=user_id)
+
+    def test_version_lock_is_shared_by_project_members_and_separate_between_projects(self):
+        for project, user in (("project-1", 1), ("project-1", 2), ("project-2", 1)):
+            self.save(project, user)
+        calls = self.cursor.execute.call_args_list
+        names = [call.args[1][0] for call in calls if "GET_LOCK" in call.args[0]]
+        self.assertEqual(names[0], names[1])
+        self.assertNotEqual(names[0], names[2])
+        self.assertFalse(any("RELEASE_LOCK" in call.args[0] for call in calls))
+
+    def test_named_lock_is_held_until_commit_and_physical_close(self):
+        self.save()
+        self.assertEqual(["get_lock", "insert", "commit", "cursor_close", "connection_close"], self.events)
+
+    def test_failed_insert_rolls_back_before_closing(self):
+        execute = self.cursor.execute.side_effect
+        def fail_insert(query, params=None):
+            execute(query, params)
+            if "INSERT INTO plans(" in query:
+                raise RuntimeError("insert failed")
+        self.cursor.execute.side_effect = fail_insert
+        with self.assertRaises(RuntimeError):
+            self.save()
+        self.assertEqual(["get_lock", "insert", "rollback", "cursor_close", "connection_close"], self.events)
+        self.assertFalse(any("RELEASE_LOCK" in call.args[0] for call in self.cursor.execute.call_args_list))
+
+    def test_cursor_close_failure_still_closes_connection_after_transaction(self):
+        for failed_transaction in (False, True):
+            with self.subTest(failed_transaction=failed_transaction):
+                self.events.clear()
+                def fail_close():
+                    self.events.append("cursor_close")
+                    raise OSError("cursor close failed")
+                self.cursor.close.side_effect = fail_close
+                with self.assertRaises(OSError):
+                    with self.repository._db():
+                        if failed_transaction:
+                            raise RuntimeError("transaction failed")
+                self.assertEqual(["rollback" if failed_transaction else "commit", "cursor_close", "connection_close"], self.events)
 
 
 class RepositoryTests(unittest.TestCase):

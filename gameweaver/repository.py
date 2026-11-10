@@ -74,7 +74,7 @@ class ProjectRepository:
                 raise ValueError("보기 전용 멤버는 계획을 변경할 수 없습니다.")
             if not membership:
                 cursor.execute("INSERT INTO project_members(project_key,user_id,role) VALUES(%s,%s,'owner')", (project_key, user_id))
-            lock_name = "gw:" + token_hash(f"{user_id}:{project_key}")[:48]
+            lock_name = "gw:" + token_hash(str(project_key))[:48]
             cursor.execute("SELECT GET_LOCK(%s,5) AS acquired", (lock_name,))
             if cursor.fetchone()["acquired"] != 1:
                 raise RuntimeError("프로젝트 버전 잠금을 얻지 못했습니다. 다시 시도하세요.")
@@ -85,8 +85,6 @@ class ProjectRepository:
                 (user_id, project_key, input_data["project"]["name"], version, parent_plan_id, _dump(input_data), _dump(result), result.get("revision_request", ""))
             )
             plan_id = cursor.lastrowid
-            cursor.execute("SELECT RELEASE_LOCK(%s)", (lock_name,))
-            cursor.fetchone()
             return {"plan_id": plan_id, "project_key": project_key, "version": version, "status": "draft"}
 
     def get(self, plan_id, user_id=None):
@@ -323,8 +321,11 @@ class ProjectRepository:
             connection.rollback()
             raise
         finally:
-            cursor.close()
-            connection.close()
+            try:
+                cursor.close()
+            finally:
+                # Physical close releases named locks only after commit or rollback.
+                connection.close()
 
 
 def mysql_config():
