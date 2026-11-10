@@ -15,6 +15,7 @@ from gameweaver.config import load_env
 from gameweaver.auth import RateLimiter, csrf_token
 from gameweaver.observability import event, request_id
 from gameweaver.repository import ProjectRepository
+from gameweaver.scope import apply_scope, preview_scope
 
 ROOT = Path(__file__).parent
 load_env(ROOT / ".env")
@@ -33,6 +34,17 @@ LOGGER.setLevel(logging.INFO)
 def effort_factors(payload, user_id):
     project = payload["project"]
     return {item["task_name"]: item["effort_factor"] for item in REPOSITORY.calibrations(user_id=user_id) if item["genre"] == project["genre"] and item["engine"] == project["engine"]}
+
+
+def _scope_plan_id(path):
+    parts = path.split("/")
+    try:
+        plan_id = int(parts[3]) if len(parts) == 5 else 0
+        if not 0 < plan_id < 2 ** 64:
+            raise ValueError
+    except ValueError:
+        raise ValueError("계획 ID가 올바르지 않습니다.") from None
+    return plan_id
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -120,6 +132,22 @@ class Handler(SimpleHTTPRequestHandler):
         if path.startswith("/api/projects/") and path.endswith("/members"):
             members = REPOSITORY.members(path.split("/")[3], user["id"])
             return self._json(200, {"members": members}) if members is not None else self._json(404, {"error": "프로젝트를 찾을 수 없습니다."})
+        if path.startswith("/api/plans/") and path.endswith("/scope-reduction"):
+            try:
+                plan_id = _scope_plan_id(path)
+                plan = REPOSITORY.get(plan_id, user["id"])
+                if not plan:
+                    return self._json(404, {"error": "저장된 계획을 찾을 수 없습니다."})
+                report = preview_scope(plan["input"], plan["result"])
+                report.update(source_plan_id=plan["id"], source_version=plan["version"],
+                              can_edit=REPOSITORY.can_edit(plan["project_key"], user["id"]))
+                if not report["can_edit"]:
+                    report.update(can_apply=False, message="보기 전용 멤버는 축소안을 적용할 수 없습니다.")
+                elif plan["status"] == "completed":
+                    report.update(can_apply=False, message="완료된 계획에는 축소안을 적용할 수 없습니다.")
+                return self._json(200, report)
+            except ValueError as exc:
+                return self._json(400, {"error": str(exc)})
         if path.startswith("/api/plans/"):
             try:
                 plan = REPOSITORY.get(int(path.rsplit("/", 1)[1]), user["id"])
@@ -179,6 +207,26 @@ class Handler(SimpleHTTPRequestHandler):
                 result = refine_plan(payload, effort_factors=effort_factors(payload["input"], user["id"]), similar_cases=REPOSITORY.similar_cases(payload["input"]["project"], user_id=user["id"]), knowledge_documents=REPOSITORY.search_documents(payload["input"]["project"], user_id=user["id"]))
                 result.update(REPOSITORY.save(payload["input"], result, payload.get("parent_plan_id"), user["id"]))
                 return self._json(200, result)
+            path = urlparse(self.path).path
+            if path.startswith("/api/plans/") and path.endswith("/scope-reduction"):
+                plan_id = _scope_plan_id(path)
+                plan = REPOSITORY.get(plan_id, user["id"])
+                if not plan:
+                    return self._json(404, {"error": "저장된 계획을 찾을 수 없습니다."})
+                if not REPOSITORY.can_edit(plan["project_key"], user["id"]):
+                    return self._json(403, {"error": "보기 전용 멤버는 축소안을 적용할 수 없습니다."})
+                if plan["status"] == "completed":
+                    raise ValueError("완료된 계획에는 축소안을 적용할 수 없습니다.")
+                if not isinstance(payload, dict) or payload:
+                    raise ValueError("축소안은 저장된 계획을 기준으로 적용합니다. 빈 객체를 보내 주세요.")
+                new_input, result = apply_scope(plan["input"], plan["result"])
+                result["scope_change"].update(source_plan_id=plan["id"], source_version=plan["version"])
+                try:
+                    metadata = REPOSITORY.save(new_input, result, parent_plan_id=plan["id"], user_id=user["id"], require_existing=True)
+                except PermissionError as exc:
+                    return self._json(403, {"error": str(exc)})
+                result.update(metadata)
+                return self._json(200, {**result, "input": new_input})
             if self.path.startswith("/api/plans/") and self.path.endswith("/confirm"):
                 try:
                     plan_id = int(self.path.split("/")[3])

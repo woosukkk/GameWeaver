@@ -62,12 +62,14 @@ class ProjectRepository:
             with self._db() as (_, cursor):
                 cursor.execute("DELETE FROM sessions WHERE token_hash=%s", (token_hash(token),))
 
-    def save(self, input_data, result, parent_plan_id=None, user_id=None):
+    def save(self, input_data, result, parent_plan_id=None, user_id=None, require_existing=False):
         project_key = input_data["project"].get("id") or str(uuid4())
         input_data["project"]["id"] = project_key
         with self._db(dictionary=True) as (_, cursor):
-            cursor.execute("SELECT role FROM project_members WHERE project_key=%s AND user_id=%s", (project_key, user_id))
+            cursor.execute("SELECT role FROM project_members WHERE project_key=%s AND user_id=%s FOR UPDATE", (project_key, user_id))
             membership = cursor.fetchone()
+            if require_existing and (not membership or membership["role"] not in ("owner", "editor")):
+                raise PermissionError("계획을 변경할 편집 권한이 없습니다.")
             if membership and membership["role"] == "viewer":
                 raise ValueError("보기 전용 멤버는 계획을 변경할 수 없습니다.")
             if not membership:

@@ -27,7 +27,7 @@ class FakeCursor:
         if "GET_LOCK" in self.query:
             return {"acquired": 1}
         if "SELECT role FROM project_members" in self.query:
-            return {"role": "owner"}
+            return self.connector.membership
         if "SELECT COUNT(*) FROM project_members" in self.query:
             return (1,)
         if "FROM project_invitations" in self.query:
@@ -77,6 +77,7 @@ class FakeConnection:
 class FakeConnector:
     def __init__(self):
         self.queries, self.commits, self.rollbacks = [], 0, 0
+        self.membership = {"role": "owner"}
         self.detail = {"id": 7, "project_key": "project-1", "project_name": "테스트", "version": 1, "status": "draft", "input_json": '{"project":{"name":"테스트"}}', "result_json": '{"tasks":[],"validation":{"valid":true}}', "revision_request": "", "created_at": datetime(2026, 1, 1)}
         self.retrospective = {"satisfaction": 4, "core_loop_achieved": 1, "summary": "완료", "went_well": "", "problems": "", "recommendations": ""}
 
@@ -86,6 +87,37 @@ class FakeConnector:
 
 
 class RepositoryTests(unittest.TestCase):
+    def test_existing_membership_is_locked_and_required_for_scope_save(self):
+        for membership in (None, {"role": "viewer"}, {"role": "unknown"}):
+            with self.subTest(membership=membership):
+                connector = FakeConnector()
+                connector.membership = membership
+                repository = ProjectRepository({"database": "gameweaver"}, connector)
+                with self.assertRaises(PermissionError):
+                    repository.save({"project": {"name": "테스트", "id": "project-1"}}, {"tasks": []}, user_id=1, require_existing=True)
+                self.assertTrue(any("SELECT role FROM project_members" in query and "FOR UPDATE" in query for query, _ in connector.queries))
+                self.assertFalse(any("INSERT INTO project_members" in query or "INSERT INTO plans(" in query for query, _ in connector.queries))
+                self.assertEqual(1, connector.rollbacks)
+
+    def test_existing_owner_and_editor_can_save_without_new_membership(self):
+        for role in ("owner", "editor"):
+            with self.subTest(role=role):
+                connector = FakeConnector()
+                connector.membership = {"role": role}
+                repository = ProjectRepository({"database": "gameweaver"}, connector)
+                result = repository.save({"project": {"name": "테스트", "id": "project-1"}}, {"tasks": []}, parent_plan_id=6, user_id=1, require_existing=True)
+                self.assertEqual(7, result["plan_id"])
+                self.assertFalse(any("INSERT INTO project_members" in query for query, _ in connector.queries))
+                insert = next(params for query, params in connector.queries if "INSERT INTO plans(" in query)
+                self.assertEqual((6, 1), (insert[4], insert[0]))
+
+    def test_default_save_still_creates_project_membership(self):
+        connector = FakeConnector()
+        connector.membership = None
+        repository = ProjectRepository({"database": "gameweaver"}, connector)
+        repository.save({"project": {"name": "새 프로젝트"}}, {"tasks": []}, user_id=1)
+        self.assertTrue(any("INSERT INTO project_members" in query for query, _ in connector.queries))
+
     def test_plan_round_trip_queries(self):
         connector = FakeConnector()
         repository = ProjectRepository({"database": "gameweaver"}, connector)
