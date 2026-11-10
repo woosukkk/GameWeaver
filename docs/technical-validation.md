@@ -6,7 +6,7 @@
 
 - 공개 지식 75건과 포스트모템 440건의 E5/Qdrant Local 인덱스 생성 완료: 총 515건, 384차원.
 - 모델: `intfloat/multilingual-e5-small`, revision `614241f622f53c4eeff9890bdc4f31cfecc418b3`.
-- 자료 SHA-256: `6656b30052badac148f6640c76a5395062e84cd90480843d8b8218c6c26885a0`.
+- 원본 `C:\GameWeaver`의 자료 SHA-256: `e40e06a5a3a91257282cc6de4f5682ca850d5c787d14257ae4d06106f4524b69`.
 - Python 3.12, CPU Torch 2.15.0+cpu, sentence-transformers 5.1.2, qdrant-client 1.15.1.
 - `python -m unittest discover -s tests -q`: **93개 통과, skip 없음**. 실제 Qdrant 저장·재열기·멀티스레드 검색·재빌드와 Node 업무 카드 렌더링을 포함합니다.
 - `python -m compileall -q app.py gameweaver scripts tests`, `node --check web/app.js`, `git diff --check` 통과.
