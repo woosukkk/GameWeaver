@@ -1,4 +1,7 @@
 from pathlib import Path
+import os
+import shutil
+import subprocess
 import unittest
 
 
@@ -19,7 +22,7 @@ class WebUITests(unittest.TestCase):
         self.assertIn('@keyframes ambient-drift', css)
         self.assertIn('@keyframes light-sweep', css)
         self.assertIn('@keyframes page-ambient-drift', css)
-        self.assertIn('src="/app.js?v=4"', html)
+        self.assertIn('src="/app.js?v=5"', html)
         self.assertIn('class="planning-progress"', html)
         self.assertIn('class="result-heading"', html)
         self.assertIn('id="document-form"', html)
@@ -35,6 +38,13 @@ class WebUITests(unittest.TestCase):
         for field in ("platform", "contentScale", "deadline", "references", "excluded", "completed", "assets", "constraints", "useAi"):
             self.assertIn(f'name="{field}"', html)
         self.assertRegex(css, r"\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}")
+
+    def test_task_cards_render_safe_completion_fields_and_legacy_plans(self):
+        node = os.environ.get("NODE_BINARY") or shutil.which("node")
+        if not node:
+            self.skipTest("Node.js is required for the task card rendering test")
+        completed = subprocess.run([node, str(ROOT / "tests" / "test_task_cards.js")], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
 
 
 if __name__ == "__main__":

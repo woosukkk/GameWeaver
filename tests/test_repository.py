@@ -1,4 +1,5 @@
 import unittest
+import json
 from datetime import datetime
 from unittest.mock import patch
 
@@ -15,6 +16,8 @@ class FakeCursor:
     def execute(self, query, params=None):
         self.query = query
         self.connector.queries.append((query, params))
+        if "INSERT INTO plans(" in query:
+            self.connector.detail.update({"project_key": params[1], "project_name": params[2], "version": params[3], "parent_plan_id": params[4], "input_json": params[5], "result_json": params[6], "revision_request": params[7]})
 
     def fetchone(self):
         if "information_schema.columns" in self.query:
@@ -103,6 +106,24 @@ class RepositoryTests(unittest.TestCase):
         self.assertTrue(repository.confirm(7))
         self.assertEqual(1, repository.delete_project("project-1"))
         self.assertEqual("테스트", repository.versions("project-1")[0]["project_name"])
+
+    def test_task_completion_fields_survive_json_save_and_reload(self):
+        connector = FakeConnector()
+        repository = ProjectRepository({"database": "gameweaver"}, connector)
+        task = {"id": "task_01", "name": "Character Import", "deliverables": ["캐릭터 Prefab", "상태별 애니메이션 목록"], "acceptance_criteria": ["시험 장면에서 크기와 상태 전환을 확인합니다."], "evidence_source_ids": ["unity-input"]}
+        result = {"tasks": [task], "validation": {"valid": True}, "revision_request": ""}
+        metadata = repository.save({"project": {"name": "테스트", "id": "project-1"}}, result, user_id=1)
+        loaded = repository.get(metadata["plan_id"], user_id=1)
+        self.assertEqual(task, loaded["result"]["tasks"][0])
+        insert = next(params for query, params in connector.queries if "INSERT INTO plans(" in query)
+        self.assertEqual(task, json.loads(insert[6])["tasks"][0])
+
+    def test_legacy_task_json_without_completion_fields_remains_readable(self):
+        connector = FakeConnector()
+        task = {"id": "task_01", "name": "Legacy Combat", "estimated_hours": 10}
+        connector.detail["result_json"] = json.dumps({"tasks": [task], "validation": {"valid": True}})
+        repository = ProjectRepository({"database": "gameweaver"}, connector)
+        self.assertEqual(task, repository.get(7, user_id=1)["result"]["tasks"][0])
 
     def test_outcomes_produce_median_calibration(self):
         connector = FakeConnector()
