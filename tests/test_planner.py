@@ -1,4 +1,6 @@
+import copy
 import unittest
+from unittest.mock import patch
 
 from gameweaver import create_plan, refine_plan
 from gameweaver.planner import _validate
@@ -11,6 +13,28 @@ SAMPLE = {
         {"id": "member_02", "name": "지수", "skills": {"Unity": 3, "UI": 5, "Game Design": 4}, "preferred_roles": ["UI Designer"], "avoid_roles": [], "available_hours_per_week": 10, "learning_interests": ["Progression"]},
     ],
 }
+
+
+class ContractAgent:
+    model = "contract-test"
+
+    def __init__(self):
+        self.starts = 0
+        self.calls = []
+        self.tasks = [
+            {"name": "Core Combat", "category": "Gameplay", "required_skills": {"Programming": 3}, "estimated_hours": 8, "dependencies": [], "mandatory": True,
+             "deliverables": ["피해 계산 모듈"], "acceptance_criteria": ["명중 전후 체력을 비교합니다."], "evidence_source_ids": ["core-source"]},
+            {"name": "Boss Battle", "category": "UI", "required_skills": {"UI": 3}, "estimated_hours": 8, "dependencies": ["Core Combat"], "mandatory": True,
+             "deliverables": ["보스 종료 화면"], "acceptance_criteria": ["보스 승리 후 화면 전환을 확인합니다."], "evidence_source_ids": []},
+        ]
+
+    def start_run(self):
+        self.starts += 1
+        self.last_trace = {"model_calls": 0, "tool_calls": 0, "events": [], "termination_reason": "running"}
+
+    def plan(self, project, members, harness, revision_request="", validation_errors=None, similar_cases=None, knowledge_documents=None):
+        self.calls.append(list(validation_errors or []))
+        return {"summary": "계약을 포함한 계획", "core_loop": ["전투"], "tasks": copy.deepcopy(self.tasks)}
 
 
 class PlannerTests(unittest.TestCase):
@@ -47,6 +71,12 @@ class PlannerTests(unittest.TestCase):
         self.assertIn("무료 에셋만 사용", plan["harness"]["rules"])
         self.assertNotIn("Player Controller", {task["name"] for task in plan["tasks"]})
 
+    def test_completed_mandatory_feature_is_not_recreated(self):
+        project = {**SAMPLE["project"], "completed_features": ["Boss Battle"]}
+        plan = create_plan({**SAMPLE, "project": project})
+        self.assertNotIn("Boss Battle", {task["name"] for task in plan["tasks"]})
+        self.assertTrue(plan["validation"]["valid"], plan["validation"]["errors"])
+
     def test_planning_does_not_mutate_input(self):
         payload = {"project": {**SAMPLE["project"]}, "members": [{**member} for member in SAMPLE["members"]]}
         create_plan(payload)
@@ -69,6 +99,78 @@ class PlannerTests(unittest.TestCase):
         result = _validate(tasks, assignments, workload, SAMPLE["members"])
         self.assertFalse(result["valid"])
         self.assertIn("태스크 의존성이 순환합니다.", result["errors"])
+
+    def test_modern_contract_and_explicit_empty_evidence_survive_linking(self):
+        agent = ContractAgent()
+        evidence = [{"source_id": "core-source", "title": "경험 기록"}, {"source_id": "other-source", "title": "Core Combat Boss Battle Programming UI"}]
+        payload = {**SAMPLE, "project": {**SAMPLE["project"], "use_ai": True}}
+        with patch("gameweaver.planner.retrieve", return_value=evidence):
+            plan = create_plan(payload, agent=agent)
+        self.assertTrue(plan["validation"]["valid"], plan["validation"]["errors"])
+        self.assertEqual(["core-source"], plan["tasks"][0]["evidence_source_ids"])
+        self.assertEqual([], plan["tasks"][1]["evidence_source_ids"])
+        self.assertEqual(agent.tasks[0]["deliverables"], plan["tasks"][0]["deliverables"])
+        self.assertEqual(1, agent.starts)
+
+    def test_partial_invalid_and_unknown_evidence_contracts_reach_validator(self):
+        payload = {**SAMPLE, "project": {**SAMPLE["project"], "use_ai": True}}
+        cases = [{"deliverables": []}, {"acceptance_criteria": "잘못된 타입"}, {"evidence_source_ids": None}, {"evidence_source_ids": ["unknown-source"]}, "partial"]
+        for fields in cases:
+            with self.subTest(fields=fields):
+                agent = ContractAgent()
+                if fields == "partial":
+                    del agent.tasks[0]["acceptance_criteria"]
+                else:
+                    agent.tasks[0].update(fields)
+                with patch("gameweaver.planner.retrieve", return_value=[{"source_id": "core-source", "title": "Core Combat"}]), patch.dict("os.environ", {"GAMEWEAVER_AI_RETRIES": "0"}):
+                    plan = create_plan(payload, agent=agent)
+                self.assertTrue(plan["ai"]["used"])
+                self.assertFalse(plan["validation"]["valid"])
+                self.assertTrue(any("산출물" in error or "완료 기준" in error or "근거 ID" in error for error in plan["validation"]["errors"]))
+                if fields == {"evidence_source_ids": ["unknown-source"]}:
+                    self.assertEqual(["unknown-source"], plan["tasks"][0]["evidence_source_ids"])
+
+    def test_sources_added_during_agent_search_are_known_to_final_validator(self):
+        class SearchingAgent(ContractAgent):
+            def plan(self, project, members, harness, *args):
+                harness["retrieved_knowledge"].append({"source_id": "searched-source", "title": "추가 근거"})
+                self.tasks[0]["evidence_source_ids"] = ["searched-source"]
+                return super().plan(project, members, harness, *args)
+
+        with patch("gameweaver.planner.retrieve", return_value=[]):
+            plan = create_plan({**SAMPLE, "project": {**SAMPLE["project"], "use_ai": True}}, agent=SearchingAgent())
+        self.assertTrue(plan["validation"]["valid"], plan["validation"]["errors"])
+        self.assertEqual(["searched-source"], plan["tasks"][0]["evidence_source_ids"])
+        self.assertIn("searched-source", {item["source_id"] for item in plan["knowledge_references"]})
+
+    def test_retry_failure_clears_generated_plan_preserves_trace_and_hides_exception(self):
+        class FailingAgent(ContractAgent):
+            def plan(self, *args):
+                self.last_trace["model_calls"] += 1
+                if self.calls:
+                    self.last_trace["termination_reason"] = "provider_error"
+                    self.last_trace["events"].append({"name": "validate_plan", "status": "invalid"})
+                    raise ValueError("SECRET-provider-payload")
+                result = super().plan(*args)
+                result["tasks"] = result["tasks"][:1]
+                result["summary"] = "stale-summary"
+                result["core_loop"] = ["stale-loop"]
+                return result
+
+        agent = FailingAgent()
+        with patch("gameweaver.planner.retrieve", return_value=[]), patch.dict("os.environ", {"GAMEWEAVER_AI_RETRIES": "2"}):
+            plan = create_plan({**SAMPLE, "project": {**SAMPLE["project"], "use_ai": True}}, agent=agent)
+        self.assertFalse(plan["ai"]["used"])
+        self.assertEqual(SAMPLE["project"]["description"], plan["project_analysis"]["summary"])
+        self.assertEqual([], plan["project_analysis"]["core_loop"])
+        self.assertNotIn("SECRET", plan["ai"]["fallback_reason"])
+        self.assertEqual(1, agent.starts)
+        self.assertEqual(2, plan["ai"]["tool_trace"]["model_calls"])
+        self.assertEqual("provider_error", plan["ai"]["tool_trace"]["termination_reason"])
+        trace = copy.deepcopy(plan["ai"]["tool_trace"])
+        agent.last_trace["events"][0]["status"] = "changed"
+        self.assertEqual(trace, plan["ai"]["tool_trace"])
+        self.assertTrue(plan["validation"]["valid"], plan["validation"]["errors"])
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ from collections import defaultdict
 from .ai import AIError, PlanningAgent
 from .catalog import common, engine, genre
 from .rag import link_evidence, retrieve
+from .task_contract import CONTRACT_FIELDS, contract_errors, rule_details
 
 
 def _require(data, key, kind):
@@ -68,6 +69,8 @@ def build_harness(project):
         rules.append("학습 관심사를 일부 반영하되 핵심 기능을 한 사람에게 집중하지 않는다.")
     rules.extend(project["constraints"])
     tools = list(common_data["tools"])
+    if project["use_ai"]:
+        tools += ["search_knowledge", "validate_plan", "preview_assignment"]
     if weeks > 6:
         tools.append("check_role_balance")
     return {"contexts": list(dict.fromkeys(contexts)), "rules": rules, "tools": tools, "workflow": genre_data["workflow"], "role_candidates": genre_data["roles"], "validation_conditions": common_data["validation_conditions"], "permissions": ["read_project_input", "use_registered_tools", "propose_assignments"], "retrieved_knowledge": retrieve(project) if project["use_ai"] else []}
@@ -86,31 +89,67 @@ def _tasks(project):
         resolved = {project["engine"] if skill == "ENGINE" else skill: level for skill, level in item["required_skills"].items()}
         result.append({"id": task_id, "name": name, "category": category, "required_skills": resolved, "estimated_hours": item["estimated_hours"], "dependencies": item["dependencies"], "mandatory": True})
     for task in result:
-        task["dependencies"] = [names[name] for name in task["dependencies"] if name in names]
+        task["dependencies"] = [names.get(name, f"unresolved:{name}") for name in task["dependencies"] if name.casefold() not in excluded | completed]
     existing = {task["name"].casefold() for task in result}
     for feature in project.get("mandatory_features", []):
-        if feature.strip() and feature.casefold() not in existing:
+        if feature.strip() and feature.casefold() not in existing | excluded | completed:
             result.append({"id": f"task_{len(result)+1:02d}", "name": feature.strip(), "category": "Required", "required_skills": {project["engine"]: 2}, "estimated_hours": 6, "dependencies": [], "mandatory": True})
+    for task in result:
+        task.update(rule_details(task, project))
     return result
 
 
 def _agent_tasks(items, project):
+    if not isinstance(items, list) or not 1 <= len(items) <= 30:
+        raise ValueError("AI 태스크는 1~30개의 목록이어야 합니다.")
+    for item in items:
+        if not isinstance(item, dict):
+            raise ValueError("AI 태스크 구조가 올바르지 않습니다.")
+        for key, maximum in (("name", 200), ("category", 100)):
+            if not isinstance(item.get(key), str) or not item[key].strip() or len(item[key]) > maximum:
+                raise ValueError(f"AI 태스크의 {key} 값을 확인해 주세요.")
+        hours = item.get("estimated_hours")
+        if isinstance(hours, bool) or not isinstance(hours, int) or not 1 <= hours <= 500:
+            raise ValueError("AI 태스크 예상 시간은 1~500의 정수여야 합니다.")
+        dependencies = item.get("dependencies")
+        if not isinstance(dependencies, list) or len(dependencies) > 30 or any(not isinstance(value, str) or not value.strip() or len(value) > 200 for value in dependencies):
+            raise ValueError("AI 태스크의 선행 작업 목록이 올바르지 않습니다.")
+        if not isinstance(item.get("mandatory"), bool):
+            raise ValueError("AI 태스크의 필수 여부가 올바르지 않습니다.")
     names = {item["name"].strip(): f"task_{index:02d}" for index, item in enumerate(items, 1)}
     tasks = []
     for item in items:
         name = item["name"].strip()
-        raw_skills = item.get("required_skills") or {project["engine"]: 2}
+        raw_skills = item.get("required_skills")
+        if not isinstance(raw_skills, (list, dict)) or not 1 <= len(raw_skills) <= 30:
+            raise ValueError("AI 태스크의 요구 기술 목록이 올바르지 않습니다.")
+        if isinstance(raw_skills, list) and any(not isinstance(skill, dict) or "name" not in skill or "level" not in skill for skill in raw_skills):
+            raise ValueError("AI 태스크의 요구 기술 구조가 올바르지 않습니다.")
         skills = {skill["name"]: skill["level"] for skill in raw_skills} if isinstance(raw_skills, list) else raw_skills
+        if len(skills) != len(raw_skills) or any(not isinstance(skill, str) or not skill.strip() or len(skill) > 100 or isinstance(level, bool) or not isinstance(level, int) or not 1 <= level <= 5 for skill, level in skills.items()):
+            raise ValueError("AI 태스크의 기술 이름과 1~5 숙련도를 확인해 주세요.")
+        # Older saved/FakeAgent responses have none of the new contract fields.
+        details = rule_details(item, project) if not any(field in item for field in CONTRACT_FIELDS) else {field: copy.deepcopy(item.get(field)) for field in CONTRACT_FIELDS}
         tasks.append({
             "id": names[name],
             "name": name,
             "category": item["category"].strip(),
             "required_skills": skills,
             "estimated_hours": item["estimated_hours"],
-            "dependencies": [names[value] for value in item["dependencies"] if value in names and value != name],
-            "mandatory": item["mandatory"]
+            "dependencies": [names.get(value.strip(), f"unresolved:{value.strip()}") for value in item["dependencies"]],
+            "mandatory": item["mandatory"],
+            **details,
         })
     return tasks
+
+
+def _link_task_evidence(tasks, generated, harness, knowledge_documents):
+    references = [*harness["retrieved_knowledge"], *(knowledge_documents or [])]
+    for index, task in enumerate(tasks):
+        if not generated or not any(field in generated["tasks"][index] for field in CONTRACT_FIELDS):
+            task.pop("evidence_source_ids", None)
+    link_evidence(tasks, references)
+    return references
 
 
 def _score(task, member, remaining, constraints):
@@ -199,7 +238,9 @@ def _schedule(tasks, assignments, members):
     return list(result.values())
 
 
-def _validate(tasks, assignments, workload, members, project=None, schedule=None):
+def _validate(tasks, assignments, workload, members, project=None, schedule=None, known_evidence_ids=None):
+    if not isinstance(tasks, list) or any(not isinstance(task, dict) or not isinstance(task.get("id"), str) or not isinstance(task.get("name"), str) or not isinstance(task.get("dependencies"), list) or any(not isinstance(value, str) for value in task["dependencies"]) for task in tasks):
+        return {"valid": False, "errors": ["태스크 결과 구조가 올바르지 않습니다."]}
     errors, task_ids = [], {task["id"] for task in tasks}
     member_ids = {member["id"] for member in members}
     assigned_ids = {item["task_id"] for item in assignments}
@@ -209,13 +250,16 @@ def _validate(tasks, assignments, workload, members, project=None, schedule=None
         errors.append("태스크 결과 구조가 올바르지 않습니다.")
     if len(names) != len(set(names)):
         errors.append("중복된 태스크가 있습니다.")
+    if len(tasks) != len(task_ids):
+        errors.append("중복된 태스크 ID가 있습니다.")
     if project:
         completed = {name.casefold() for name in project["completed_features"]}
         missing_features = [name for name in project.get("mandatory_features", []) if name.casefold() not in set(names) | completed]
         if missing_features:
             errors.append(f"필수 기능이 누락되었습니다: {', '.join(missing_features)}")
     for task in tasks:
-        if task["mandatory"] and task["id"] not in assigned_ids:
+        errors.extend(contract_errors(task, known_evidence_ids))
+        if task.get("mandatory") and task["id"] not in assigned_ids:
             errors.append(f"필수 태스크 '{task['name']}'에 담당자가 없습니다.")
         missing = set(task["dependencies"]) - task_ids
         if missing:
@@ -265,10 +309,13 @@ def create_plan(payload, revision_request="", agent=None, effort_factors=None, s
     project, members = data["project"], data["members"]
     harness = build_harness(project)
     agent = agent or (PlanningAgent.from_env() if project["use_ai"] else None)
+    configured_agent = agent
+    if callable(getattr(agent, "start_run", None)):
+        agent.start_run()
     configured_model = getattr(agent, "model", None)
     generated = None
     ai_error = "OPENAI_API_KEY가 없어 규칙 기반 계획을 사용했습니다." if project["use_ai"] and not agent else None
-    retries = max(0, min(3, int(os.getenv("GAMEWEAVER_AI_RETRIES", "2"))))
+    retries = max(0, min(2, int(os.getenv("GAMEWEAVER_AI_RETRIES", "2"))))
     for attempt in range(retries + 1 if agent else 1):
         try:
             if agent:
@@ -276,29 +323,33 @@ def create_plan(payload, revision_request="", agent=None, effort_factors=None, s
                 tasks = _agent_tasks(generated["tasks"], project)
             else:
                 tasks = _tasks(project)
+            knowledge_references = _link_task_evidence(tasks, generated, harness, knowledge_documents)
             for task in tasks:
                 factor = (effort_factors or {}).get(task["name"], 1)
                 task["estimated_hours"] = round(task["estimated_hours"] * factor, 1)
             assignments, workload = _assign(tasks, members, project["duration_weeks"], _constraints(revision_request, members, tasks))
             schedule = _schedule(tasks, assignments, members)
-            validation = _validate(tasks, assignments, workload, members, project, schedule)
+            validation = _validate(tasks, assignments, workload, members, project, schedule, {item["source_id"] for item in knowledge_references})
             if validation["valid"] or not agent:
                 break
-        except (AIError, KeyError, TypeError, ValueError) as exc:
-            ai_error = str(exc)
+        except (AIError, KeyError, TypeError, ValueError):
+            ai_error = "AI 계획을 완료하지 못해 규칙 기반 계획을 사용했습니다."
             agent = None
+            generated = None
             tasks = _tasks(project)
+            knowledge_references = _link_task_evidence(tasks, generated, harness, knowledge_documents)
             for task in tasks:
                 factor = (effort_factors or {}).get(task["name"], 1)
                 task["estimated_hours"] = round(task["estimated_hours"] * factor, 1)
             assignments, workload = _assign(tasks, members, project["duration_weeks"], _constraints(revision_request, members, tasks))
             schedule = _schedule(tasks, assignments, members)
-            validation = _validate(tasks, assignments, workload, members, project, schedule)
+            validation = _validate(tasks, assignments, workload, members, project, schedule, {item["source_id"] for item in knowledge_references})
             break
     analysis_summary = generated.get("summary") if generated else project.get("description", "")
     knowledge_references = [*harness["retrieved_knowledge"], *(knowledge_documents or [])]
-    link_evidence(tasks, knowledge_references)
     result = {"project_analysis": {"name": project["name"], "genre": project["genre"], "engine": project["engine"], "dimension": project["dimension"], "platform": project["platform"], "content_scale": project["content_scale"], "development_priority": project["goal"], "team_size": len(members), "summary": analysis_summary, "core_loop": generated.get("core_loop", []) if generated else []}, "harness": harness, "tasks": tasks, "assignments": assignments, "member_workload": workload, "schedule": schedule, "validation": validation, "revision_request": revision_request, "case_references": [{"plan_id": case["plan_id"], "project_name": case["project_name"], "summary": case["summary"]} for case in (similar_cases or [])], "knowledge_references": knowledge_references, "ai": {"requested": project["use_ai"], "used": bool(generated), "model": configured_model, "fallback_reason": ai_error}}
+    if isinstance(getattr(configured_agent, "last_trace", None), dict):
+        result["ai"]["tool_trace"] = copy.deepcopy(configured_agent.last_trace)
     _validate_result(result)
     return result
 

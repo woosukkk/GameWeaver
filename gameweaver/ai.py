@@ -1,5 +1,6 @@
 """Single planning agent backed by the OpenAI Responses API."""
 
+import copy
 import json
 import os
 from urllib.error import HTTPError, URLError
@@ -10,40 +11,40 @@ class AIError(RuntimeError):
     pass
 
 
+TEXT_LIST = {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 500}, "minItems": 1, "maxItems": 10}
 TASK_SCHEMA = {
     "type": "object",
     "properties": {
-        "summary": {"type": "string"},
-        "core_loop": {"type": "array", "items": {"type": "string"}},
+        "summary": {"type": "string", "maxLength": 2000},
+        "core_loop": {"type": "array", "items": {"type": "string", "maxLength": 500}, "maxItems": 10},
         "tasks": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 30,
+            "type": "array", "minItems": 1, "maxItems": 30,
             "items": {
                 "type": "object",
                 "properties": {
-                    "name": {"type": "string"},
-                    "category": {"type": "string"},
+                    "name": {"type": "string", "minLength": 1, "maxLength": 160},
+                    "category": {"type": "string", "minLength": 1, "maxLength": 80},
                     "required_skills": {
-                        "type": "array",
+                        "type": "array", "minItems": 1, "maxItems": 10,
                         "items": {
                             "type": "object",
-                            "properties": {"name": {"type": "string"}, "level": {"type": "integer", "minimum": 1, "maximum": 5}},
-                            "required": ["name", "level"],
-                            "additionalProperties": False
-                        }
+                            "properties": {"name": {"type": "string", "minLength": 1, "maxLength": 100}, "level": {"type": "integer", "minimum": 1, "maximum": 5}},
+                            "required": ["name", "level"], "additionalProperties": False,
+                        },
                     },
                     "estimated_hours": {"type": "integer", "minimum": 1, "maximum": 500},
-                    "dependencies": {"type": "array", "items": {"type": "string"}},
-                    "mandatory": {"type": "boolean"}
+                    "dependencies": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 160}, "maxItems": 30},
+                    "mandatory": {"type": "boolean"},
+                    "deliverables": copy.deepcopy(TEXT_LIST),
+                    "acceptance_criteria": copy.deepcopy(TEXT_LIST),
+                    "evidence_source_ids": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 200}, "maxItems": 10},
                 },
-                "required": ["name", "category", "required_skills", "estimated_hours", "dependencies", "mandatory"],
-                "additionalProperties": False
-            }
-        }
+                "required": ["name", "category", "required_skills", "estimated_hours", "dependencies", "mandatory", "deliverables", "acceptance_criteria", "evidence_source_ids"],
+                "additionalProperties": False,
+            },
+        },
     },
-    "required": ["summary", "core_loop", "tasks"],
-    "additionalProperties": False
+    "required": ["summary", "core_loop", "tasks"], "additionalProperties": False,
 }
 
 
