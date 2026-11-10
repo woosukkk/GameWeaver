@@ -87,7 +87,8 @@ def _tasks(project):
         task_id = f"task_{index:02d}"
         names[name] = task_id
         resolved = {project["engine"] if skill == "ENGINE" else skill: level for skill, level in item["required_skills"].items()}
-        result.append({"id": task_id, "name": name, "category": category, "required_skills": resolved, "estimated_hours": item["estimated_hours"], "dependencies": item["dependencies"], "mandatory": True})
+        mandatory = item.get("mandatory", True) or name.casefold() in {value.casefold() for value in project.get("mandatory_features", [])}
+        result.append({"id": task_id, "name": name, "category": category, "required_skills": resolved, "estimated_hours": item["estimated_hours"], "dependencies": item["dependencies"], "mandatory": mandatory})
     for task in result:
         task["dependencies"] = [names.get(name, f"unresolved:{name}") for name in task["dependencies"] if name.casefold() not in excluded | completed]
     existing = {task["name"].casefold() for task in result}
@@ -254,6 +255,11 @@ def _validate(tasks, assignments, workload, members, project=None, schedule=None
         errors.append("중복된 태스크 ID가 있습니다.")
     if project:
         completed = {name.casefold() for name in project["completed_features"]}
+        # shortcut: names identify excluded features; use stable feature IDs before supporting renamed or split features.
+        excluded = {name.strip().casefold() for name in project.get("excluded_features", [])}
+        reintroduced = [task["name"] for task in tasks if task["name"].strip().casefold() in excluded]
+        if reintroduced:
+            errors.append(f"제외한 기능이 다시 포함되었습니다: {', '.join(reintroduced)}")
         missing_features = [name for name in project.get("mandatory_features", []) if name.casefold() not in set(names) | completed]
         if missing_features:
             errors.append(f"필수 기능이 누락되었습니다: {', '.join(missing_features)}")
