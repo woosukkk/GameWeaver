@@ -6,6 +6,8 @@ const workspaceEl = document.querySelector('#workspace');
 let lastInput = null;
 let currentPlanId = null;
 let currentProjectKey = null;
+let scopeRequestId = 0;
+let scopeApplying = false;
 
 const defaults = [
   {name:'민수',skills:'Unity:4, Programming:4, AI:2, Git:3',preferred:'Gameplay Programmer',avoid:'UI',hours:12,learning:'Enemy AI'},
@@ -64,6 +66,67 @@ function taskCard(assignment,index,taskById,memberById,evidenceById) {
   return `<article class="task"><span class="task-num">${String(index+1).padStart(2,'0')}</span><div><h4>${escapeHtml(task.name)} <span class="badge">${escapeHtml(task.category)}</span></h4><p>${escapeHtml(member.name)} · ${escapeHtml(assignment.reason)}</p><p>요구 기술: ${escapeHtml(skills)}${dependencies.length?` · 선행: ${dependencies.map(escapeHtml).join(', ')}`:''}</p>${completion}${sources.length?`<p>계획 근거: ${sources.map(escapeHtml).join(' · ')}</p>`:''}</div><div class="task-score"><b>${assignment.match_score}</b><span>match</span></div></article>`;
 }
 
+function scopeMarkup(report,applied=false) {
+  const number=value=>typeof value==='number'&&Number.isFinite(value)?String(Math.round(value*10)/10):'—';
+  const comparison=(label,values)=>{values=values||{};const validation=values.validation||{},errors=Array.isArray(validation.errors)?validation.errors.filter(value=>typeof value==='string'):[];return `<div><h4>${label}</h4><dl><div><dt>예상 공수</dt><dd>${number(values.total_hours)}시간</dd></div><div><dt>팀 가용 시간</dt><dd>${number(values.available_hours)}시간</dd></div><div><dt>초과 공수</dt><dd>${number(values.overload_hours)}시간</dd></div><div><dt>예상 종료</dt><dd>${number(values.end_week)}주</dd></div></dl><p class="${validation.valid===true&&!errors.length?'validation-ok':'validation-error'}">${validation.valid===true&&!errors.length?'검증 통과':'추가 확인 필요'}</p>${errors.map(error=>`<p class="validation-error">${escapeHtml(error)}</p>`).join('')}</div>`};
+  const groups=[['keep','필수 유지'],['reducible','축소 가능'],['deferred','다음 버전 연기']].map(([key,title])=>{const items=Array.isArray(report[key])?report[key]:[];return `<section><h4>${title} <span>${items.length}</span></h4>${items.length?`<ul>${items.map(item=>`<li><b>${escapeHtml(item.name||'이름 없음')}</b><span>${number(item.estimated_hours)}시간</span><small>${escapeHtml(item.reason||'')}</small></li>`).join('')}</ul>`:'<p class="scope-empty">해당 작업 없음</p>'}</section>`}).join('');
+  return `<div class="scope-comparison">${comparison(applied?'적용 전':'현재 계획',report.before)}${comparison(applied?'적용 후':'축소안',report.after)}</div><div class="scope-groups">${groups}</div>`;
+}
+
+function renderScopeReduction(report,applied=false) {
+  const panel=document.querySelector('#scope-panel'),button=document.querySelector('#apply-scope');
+  panel.hidden=!report?.needed&&!applied;
+  button.disabled=true;
+  button.hidden=applied;
+  document.querySelector('#retry-scope').hidden=true;
+  if(panel.hidden)return;
+  document.querySelector('#scope-message').textContent=report.message||'필수 기능과 선행 작업을 유지하고 선택 작업을 다음 버전으로 미룹니다.';
+  document.querySelector('#scope-status').textContent=applied?`${report.source_version?`v${report.source_version} 계획`:'기존 계획'}에서 ${report.saved_hours||0}시간을 연기한 새 초안입니다.`:`${report.saved_hours||0}시간 절감 예상${report.can_edit===false?' · 보기 전용 권한':''}`;
+  document.querySelector('#scope-content').innerHTML=scopeMarkup(report,applied);
+  button.disabled=applied||!report.can_apply||report.can_edit===false;
+  button.onclick=()=>applyScopeReduction(report.source_plan_id||currentPlanId);
+}
+
+async function loadScopeReduction(planId,appliedReport) {
+  const requestId=++scopeRequestId,panel=document.querySelector('#scope-panel');
+  panel.hidden=true;
+  document.querySelector('#apply-scope').disabled=true;
+  if(appliedReport&&typeof appliedReport==='object'){renderScopeReduction(appliedReport,true);return;}
+  if(!planId)return;
+  try {
+    const report=await request(`/api/plans/${planId}/scope-reduction`);
+    if(requestId!==scopeRequestId||String(planId)!==String(currentPlanId))return;
+    renderScopeReduction(report);
+  } catch(error) {
+    if(requestId!==scopeRequestId||String(planId)!==String(currentPlanId))return;
+    panel.hidden=false;
+    document.querySelector('#scope-message').textContent='범위 축소안을 불러오지 못했습니다. 다시 시도해 주세요.';
+    document.querySelector('#scope-status').textContent=error.message;
+    document.querySelector('#scope-content').textContent='';
+    document.querySelector('#apply-scope').hidden=true;
+    const retry=document.querySelector('#retry-scope');retry.hidden=false;retry.onclick=()=>loadScopeReduction(planId);
+  }
+}
+
+async function applyScopeReduction(planId) {
+  const button=document.querySelector('#apply-scope');
+  if(scopeApplying||button.disabled||String(planId)!==String(currentPlanId))return;
+  const requestId=scopeRequestId;
+  scopeApplying=true;button.disabled=true;
+  document.querySelector('#scope-status').textContent='축소안을 새 계획 버전으로 저장하고 있습니다…';
+  try {
+    const data=await request(`/api/plans/${planId}/scope-reduction`,{});
+    if(requestId!==scopeRequestId||String(planId)!==String(currentPlanId)){loadSaved();return;}
+    if(!data.input?.project||!Array.isArray(data.input.members))throw new Error('새 계획의 입력을 불러오지 못했습니다. 최근 계획에서 다시 열어 주세요.');
+    lastInput=data.input;fillForm(lastInput);render(data);loadSaved();
+  } catch(error) {
+    if(requestId===scopeRequestId&&String(planId)===String(currentPlanId))document.querySelector('#scope-status').textContent=error.message;
+  } finally {
+    scopeApplying=false;
+    if(requestId===scopeRequestId&&String(planId)===String(currentPlanId))button.disabled=false;
+  }
+}
+
 function render(data) {
   const results=document.querySelector('#results'),taskById=Object.fromEntries(data.tasks.map(t=>[t.id,t])),memberById=Object.fromEntries(lastInput.members.map(m=>[m.id,m]));
   const evidenceById=Object.fromEntries((data.knowledge_references||[]).map(item=>[item.source_id,item]));
@@ -77,6 +140,8 @@ function render(data) {
   const firstAssignments=[...data.assignments].sort((a,b)=>(scheduleByTask[a.task_id]?.start_week??99)-(scheduleByTask[b.task_id]?.start_week??99)).slice(0,3);
   document.querySelector('#next-actions').innerHTML=firstAssignments.map((assignment,index)=>{const task=taskById[assignment.task_id],member=memberById[assignment.member_id],schedule=scheduleByTask[assignment.task_id],dependencies=task.dependencies.map(id=>taskById[id]?.name).filter(Boolean),startWeek=schedule?Math.floor(schedule.start_week)+1:null;return `<article><span>${String(index+1).padStart(2,'0')}</span><div><h4>${escapeHtml(task.name)}</h4><p><b>${escapeHtml(member.name)}</b> · ${task.estimated_hours}시간${startWeek?` · ${startWeek}주차 시작`:''}</p><small>${dependencies.length?`선행 작업: ${dependencies.map(escapeHtml).join(', ')}`:'바로 시작 가능'}</small></div></article>`}).join('');
   const validation=document.querySelector('#validation');validation.textContent=data.validation.valid?'VALIDATED':'CHECK REQUIRED';validation.className=`badge ${data.validation.valid?'':'invalid'}`;
+  document.querySelector('#plan-readiness').textContent=data.validation.valid?'READY TO BUILD':'REVIEW NEEDED';
+  const confirmButton=document.querySelector('#confirm-plan');confirmButton.disabled=!data.validation.valid||data.status==='completed';confirmButton.textContent=data.status==='completed'?'완료된 계획':data.status==='confirmed'?'확정됨':'이 계획 확정';
   document.querySelector('#core-loop').innerHTML=(data.project_analysis.core_loop?.length?data.project_analysis.core_loop:['입력 분석','핵심 구현','플레이테스트']).map(item=>`<span>${escapeHtml(item)}</span>`).join('');
   const notice=document.querySelector('#ai-notice');notice.hidden=!data.ai?.fallback_reason;notice.textContent=data.ai?.fallback_reason||'';
   document.querySelector('#tasks').innerHTML=data.assignments.map((assignment,index)=>taskCard(assignment,index,taskById,memberById,evidenceById)).join('');
@@ -92,6 +157,7 @@ function render(data) {
   loadFeedback(currentPlanId);
   loadMembers(currentProjectKey);
   loadDocuments(currentProjectKey);
+  loadScopeReduction(currentPlanId,data.scope_change);
 }
 
 async function loadFeedback(planId){try{const feedback=await request(`/api/plans/${planId}/feedback`);for(const item of feedback.outcomes){const row=[...document.querySelectorAll('.outcome')].find(node=>node.dataset.task===item.task_id);if(!row)continue;row.querySelector('[data-k=actual]').value=item.actual_hours;row.querySelector('[data-k=rework]').value=item.rework_hours;row.querySelector('[data-k=issues]').value=item.playtest_issues;row.querySelector('[data-k=blockers]').value=(item.blockers||[]).join(', ');row.querySelector('[data-k=completed]').checked=Boolean(item.completed)}const retro=feedback.retrospective;if(retro){document.querySelector('#retro-satisfaction').value=retro.satisfaction;document.querySelector('#retro-core-loop').checked=Boolean(retro.core_loop_achieved);document.querySelector('#retro-summary').value=retro.summary;document.querySelector('#retro-well').value=retro.went_well;document.querySelector('#retro-problems').value=retro.problems;document.querySelector('#retro-recommendations').value=retro.recommendations}}catch(_){}}

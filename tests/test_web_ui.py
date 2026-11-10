@@ -14,7 +14,7 @@ class WebUITests(unittest.TestCase):
         css = (ROOT / "web" / "ui.css").read_text(encoding="utf-8")
         js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
 
-        self.assertIn('href="/ui.css?v=11"', html)
+        self.assertIn('href="/ui.css?v=12"', html)
         self.assertIn('게임 개발에서 <em>무엇을, 누가, 언제 만들지</em>', html)
         self.assertIn('게임 프로젝트 입력', html)
         self.assertIn('개발 업무 분해', html)
@@ -22,7 +22,7 @@ class WebUITests(unittest.TestCase):
         self.assertIn('@keyframes ambient-drift', css)
         self.assertIn('@keyframes light-sweep', css)
         self.assertIn('@keyframes page-ambient-drift', css)
-        self.assertIn('src="/app.js?v=5"', html)
+        self.assertIn('src="/app.js?v=6"', html)
         self.assertIn('class="planning-progress"', html)
         self.assertIn('class="result-heading"', html)
         self.assertIn('id="document-form"', html)
@@ -35,6 +35,7 @@ class WebUITests(unittest.TestCase):
         self.assertIn("firstAssignments", js)
         self.assertIn("Math.floor(schedule.start_week)+1", js)
         self.assertIn("['HOURS'", js)
+        self.assertLess(html.index('id="scope-panel"'), html.index('class="result-details"'))
         for field in ("platform", "contentScale", "deadline", "references", "excluded", "completed", "assets", "constraints", "useAi"):
             self.assertIn(f'name="{field}"', html)
         self.assertRegex(css, r"\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}")
@@ -44,6 +45,13 @@ class WebUITests(unittest.TestCase):
         if not node:
             self.skipTest("Node.js is required for the task card rendering test")
         completed = subprocess.run([node, str(ROOT / "tests" / "test_task_cards.js")], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
+
+    def test_scope_reduction_renders_and_applies_without_stale_responses(self):
+        node = os.environ.get("NODE_BINARY") or shutil.which("node")
+        if not node:
+            self.skipTest("Node.js is required for the scope reduction UI test")
+        completed = subprocess.run([node, str(ROOT / "tests" / "test_scope_ui.js")], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
 
 
