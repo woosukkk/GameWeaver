@@ -1,0 +1,41 @@
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class WebUITests(unittest.TestCase):
+    def test_planning_ui_assets_and_hidden_state_are_present(self):
+        html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        css = (ROOT / "web" / "ui.css").read_text(encoding="utf-8")
+        js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+
+        self.assertIn('href="/ui.css?v=11"', html)
+        self.assertIn('게임 개발에서 <em>무엇을, 누가, 언제 만들지</em>', html)
+        self.assertIn('게임 프로젝트 입력', html)
+        self.assertIn('개발 업무 분해', html)
+        self.assertIn('담당자·일정 추천', html)
+        self.assertIn('@keyframes ambient-drift', css)
+        self.assertIn('@keyframes light-sweep', css)
+        self.assertIn('@keyframes page-ambient-drift', css)
+        self.assertIn('src="/app.js?v=4"', html)
+        self.assertIn('class="planning-progress"', html)
+        self.assertIn('class="result-heading"', html)
+        self.assertIn('id="document-form"', html)
+        self.assertIn('id="knowledge-references"', html)
+        self.assertIn('class="advanced-fields"', html)
+        self.assertIn('추가 설정', html)
+        self.assertIn('class="member-extra"', js)
+        self.assertIn('id="next-actions"', html)
+        self.assertIn('class="result-details"', html)
+        self.assertIn("firstAssignments", js)
+        self.assertIn("Math.floor(schedule.start_week)+1", js)
+        self.assertIn("['HOURS'", js)
+        for field in ("platform", "contentScale", "deadline", "references", "excluded", "completed", "assets", "constraints", "useAi"):
+            self.assertIn(f'name="{field}"', html)
+        self.assertRegex(css, r"\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}")
+
+
+if __name__ == "__main__":
+    unittest.main()
