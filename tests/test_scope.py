@@ -139,6 +139,15 @@ class ScopeTests(unittest.TestCase):
         project["mandatory_features"] = ["Hint System"]
         self.assertTrue(next(item for item in _tasks(project) if item["name"] == "Hint System")["mandatory"])
 
+    def test_every_genre_has_a_deferrable_rule_task(self):
+        for genre in ("Action", "Platformer", "Puzzle", "Roguelike", "RPG", "Simulation", "Visual Novel"):
+            data, _ = sample()
+            data["project"]["genre"] = genre
+            tasks = _tasks(_normalize(data)["project"])
+            needed = {dep for item in tasks if item["mandatory"] for dep in item["dependencies"]}
+            with self.subTest(genre=genre):
+                self.assertTrue([item for item in tasks if not item["mandatory"] and item["id"] not in needed])
+
     def test_refinement_cannot_validate_a_model_reintroducing_deferred_work(self):
         data, source = sample()
         new_input, _ = apply_scope(data, source)
