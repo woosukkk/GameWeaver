@@ -345,6 +345,13 @@ details[open] > summary::after { transform: translateY(-25%) rotate(-135deg); }
 
 /* Results */
 .results { margin-top: 64px; padding-top: 40px; border-top: 1px solid var(--line); scroll-margin-top: 72px; }
+/* One group entrance when results appear (hidden → shown); re-renders while visible don't replay. */
+.results > * { animation: results-in 300ms var(--ease) both; }
+.results > :nth-child(2) { animation-delay: 50ms; }
+.results > :nth-child(3) { animation-delay: 90ms; }
+.results > :nth-child(n+4) { animation-delay: 120ms; }
+@keyframes results-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes results-fade { from { opacity: 0; } }
 .result-title { margin-bottom: 24px; }
 .result-breadcrumb span { margin: 0 4px; }
 .result-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-top: 16px; }
@@ -553,4 +560,5 @@ footer span { color: var(--text-3); font: 400 12px var(--mono); }
   *, *::before, *::after { transition: none !important; }
   .planning-orb { animation-duration: 2.4s; }
   .planning-progress li { animation: none; opacity: 1; }
+  .results > * { animation-name: results-fade; }
 }
