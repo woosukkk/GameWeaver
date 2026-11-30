@@ -367,6 +367,7 @@ python scripts/build_knowledge_index.py --download-model
 - RAG: 공개 자료 515건의 로컬 벡터·키워드 하이브리드 검색, 사용자별 문서는 MySQL FULLTEXT 검색 후 별도 전달
 - 업무 명세: 산출물·완료 기준·근거 ID 생성, 검증, 저장 및 화면 표시
 - MVP 범위 축소: 필수·선행 작업 보호, 선택 업무 연기 제안, 전후 검증과 새 버전 적용
+- 내보내기: 결과 화면에서 실행 계획을 Markdown으로 복사하거나 `.md` 파일로 저장 (이번 주 작업, 업무 표, 작업량, 완료 기준 포함, 팀원 이메일과 RAG 발췌는 제외)
 - 전용 데이터 보유: Roguelike, Visual Novel, RPG, Puzzle, Platformer, Simulation, Action
 - 엔진 데이터 보유: Unity, Unreal Engine, Godot
 - 저장: 프로젝트 입력, 생성 결과와 수정 이력을 MySQL에 저장하고 최근 계획 조회

@@ -21,7 +21,7 @@ class WebUITests(unittest.TestCase):
         self.assertIn('담당자·일정 추천', html)
         self.assertIn('@media (prefers-reduced-motion: reduce)', css)
         self.assertNotIn('/styles.css', html)
-        self.assertIn('src="/app.js?v=7"', html)
+        self.assertIn('src="/app.js?v=8"', html)
         self.assertIn('class="planning-progress"', html)
         self.assertIn('class="result-heading"', html)
         self.assertIn('id="document-form"', html)
@@ -44,6 +44,13 @@ class WebUITests(unittest.TestCase):
         if not node:
             self.skipTest("Node.js is required for the task card rendering test")
         completed = subprocess.run([node, str(ROOT / "tests" / "test_task_cards.js")], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
+
+    def test_markdown_export_keeps_plan_facts_without_private_data(self):
+        node = os.environ.get("NODE_BINARY") or shutil.which("node")
+        if not node:
+            self.skipTest("Node.js is required for the Markdown export test")
+        completed = subprocess.run([node, str(ROOT / "tests" / "test_markdown_export.js")], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
 
     def test_scope_reduction_renders_and_applies_without_stale_responses(self):

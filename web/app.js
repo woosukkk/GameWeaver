@@ -6,6 +6,7 @@ const workspaceEl = document.querySelector('#workspace');
 let lastInput = null;
 let currentPlanId = null;
 let currentProjectKey = null;
+let currentPlan = null;
 let scopeRequestId = 0;
 let scopeApplying = false;
 
@@ -64,6 +65,32 @@ function taskCard(assignment,index,taskById,memberById,evidenceById) {
   const sources=(Array.isArray(task.evidence_source_ids)?task.evidence_source_ids:[]).filter(id=>typeof id==='string').map(id=>evidenceById[id]?.title).filter(title=>typeof title==='string'&&title.trim());
   const completion=[['deliverables','산출물'],['acceptance_criteria','완료 기준']].map(([key,label])=>{const items=Array.isArray(task[key])?task[key].filter(item=>typeof item==='string'&&item.trim()):[];return `<p><b>${label}:</b> ${items.length?items.map(escapeHtml).join(' · '):'미등록'}</p>`}).join('');
   return `<article class="task" data-thread="${Object.keys(memberById).indexOf(assignment.member_id)%6}"><span class="task-num">${String(index+1).padStart(2,'0')}</span><div><h4>${escapeHtml(task.name)} <span class="badge">${escapeHtml(task.category)}</span></h4><p>${escapeHtml(member.name)} · ${escapeHtml(assignment.reason)}</p><p>요구 기술: ${escapeHtml(skills)}${dependencies.length?` · 선행: ${dependencies.map(escapeHtml).join(', ')}`:''}</p>${completion}${sources.length?`<p>계획 근거: ${sources.map(escapeHtml).join(' · ')}</p>`:''}</div><div class="task-score"><b>${assignment.match_score}</b><span>match</span></div></article>`;
+}
+
+function planMarkdown(data,input) {
+  // Export only plan facts; member contact info and RAG excerpts stay out of shared files.
+  const text=value=>String(value??'').replace(/\s+/g,' ').trim(),cell=value=>text(value).replace(/\|/g,'\\|')||'-';
+  const memberName=Object.fromEntries((input.members||[]).map(member=>[member.id,member.name]));
+  const taskById=Object.fromEntries(data.tasks.map(task=>[task.id,task]));
+  const owner=Object.fromEntries(data.assignments.map(item=>[item.task_id,memberName[item.member_id]]));
+  const schedule=Object.fromEntries((data.schedule||[]).map(item=>[item.task_id,item]));
+  const startWeek=task=>schedule[task.id]?Math.floor(schedule[task.id].start_week)+1:null;
+  const ordered=[...data.tasks].sort((a,b)=>(schedule[a.id]?.start_week??99)-(schedule[b.id]?.start_week??99));
+  const list=value=>Array.isArray(value)?value.filter(item=>typeof item==='string'&&item.trim()).map(text):[];
+  const analysis=data.project_analysis||{},errors=list(data.validation?.errors);
+  const lines=[`# ${text(analysis.name)} 실행 계획`,'',
+    `- 장르·엔진: ${text(analysis.genre)} · ${text(analysis.engine)}`,
+    `- 개발 기간: ${text(input.project?.duration_weeks)}주 · 팀원 ${data.member_workload?.length||0}명`,
+    `- 계획 버전: v${data.version||1} · ${text(data.status||'draft')}`,
+    `- 검증: ${data.validation?.valid?'통과':'확인 필요'}`,...errors.map(error=>`  - ${error}`),'',
+    '## 이번 주 시작할 작업',''];
+  const thisWeek=ordered.filter(task=>startWeek(task)===1);
+  lines.push(...(thisWeek.length?thisWeek.map(task=>`- [ ] ${text(task.name)} (${text(owner[task.id])}, ${task.estimated_hours}시간)`):['- 없음']),'',
+    '## 전체 업무','','| # | 업무 | 담당 | 예상 | 시작 | 선행 작업 |','| --- | --- | --- | ---: | --- | --- |');
+  ordered.forEach((task,index)=>{const deps=(task.dependencies||[]).map(id=>taskById[id]?.name).filter(Boolean);lines.push(`| ${index+1} | ${cell(task.name)} | ${cell(owner[task.id])} | ${task.estimated_hours}h | ${startWeek(task)?`${startWeek(task)}주차`:'-'} | ${cell(deps.join(', '))} |`)});
+  lines.push('','## 팀 작업량','',...(data.member_workload||[]).map(item=>`- ${text(memberName[item.member_id])}: ${item.assigned_hours} / ${item.available_hours}시간`),'','## 업무별 완료 기준');
+  ordered.forEach(task=>{lines.push('',`### ${text(task.name)}`,'',...list(task.deliverables).map(item=>`- 산출물: ${item}`),...list(task.acceptance_criteria).map(item=>`- [ ] ${item}`))});
+  return lines.join('\n')+'\n';
 }
 
 function scopeMarkup(report,applied=false) {
@@ -154,6 +181,7 @@ function render(data) {
   document.querySelector('#outcome-status').textContent='';
   const cases=data.case_references||[],casePanel=document.querySelector('#case-panel');casePanel.hidden=!cases.length;document.querySelector('#case-references').innerHTML=cases.map(item=>`<article><b>${escapeHtml(item.project_name)}</b><p>${escapeHtml(item.summary)}</p><small>Plan #${item.plan_id}</small></article>`).join('');
   const evidence=data.knowledge_references||[];document.querySelector('#knowledge-panel').hidden=!evidence.length;document.querySelector('#knowledge-references').innerHTML=evidence.map(item=>{const citation=String(item.citation||'');const source=citation.startsWith('https://')?`<a href="${escapeHtml(citation)}" target="_blank" rel="noopener">출처 보기</a>`:citation.startsWith('gameweaver://documents/')?'내 프로젝트 문서':'GameWeaver 도메인 지식';return `<article><b>${escapeHtml(item.title||item.source_id)}</b><p>${escapeHtml(item.excerpt||item.lesson||'')}</p><small>${escapeHtml(item.topic||item.document_type||'knowledge')} · ${source}</small></article>`}).join('');
+  currentPlan=data;
   results.hidden=false;results.scrollIntoView({behavior:'smooth'});
   loadFeedback(currentPlanId);
   loadMembers(currentProjectKey);
@@ -184,6 +212,9 @@ document.querySelector('#accept-invite').onclick=async()=>{const token=prompt('�
 async function busy(button,action){button.disabled=true;document.body.classList.add('loading');try{await action()}finally{button.disabled=false;document.body.classList.remove('loading')}}
 document.querySelector('#confirm-plan').onclick=async event=>busy(event.currentTarget,async()=>{if(!currentPlanId)return;await request(`/api/plans/${currentPlanId}/confirm`,{});event.currentTarget.textContent='확정됨';loadSaved()});
 document.querySelector('#delete-project').onclick=async()=>{if(!currentProjectKey||!confirm('이 프로젝트의 모든 계획 버전을 삭제할까요?'))return;await request(`/api/projects/${currentProjectKey}`,null,'DELETE');document.querySelector('#results').hidden=true;loadSaved()};
+const exportStatus=message=>{document.querySelector('#invite-result').textContent=message};
+document.querySelector('#copy-markdown').onclick=async()=>{if(!currentPlan)return;try{await navigator.clipboard.writeText(planMarkdown(currentPlan,lastInput));exportStatus('Markdown을 클립보드에 복사했습니다.')}catch(_){exportStatus('클립보드에 접근할 수 없습니다. 파일로 저장해 주세요.')}};
+document.querySelector('#save-markdown').onclick=()=>{if(!currentPlan)return;const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([planMarkdown(currentPlan,lastInput)],{type:'text/markdown;charset=utf-8'}));link.download=`${String(currentPlan.project_analysis?.name||'gameweaver').replace(/[\\/:*?"<>|\s]+/g,'-')}-v${currentPlan.version||1}.md`;link.click();URL.revokeObjectURL(link.href)};
 document.querySelector('#invite-member').onclick=async()=>{const email=prompt('초대할 팀원의 가입 이메일을 입력하세요.');if(!email||!currentProjectKey)return;try{const result=await request(`/api/projects/${currentProjectKey}/invitations`,{email,role:'editor'});document.querySelector('#invite-result').textContent=`초대 토큰: ${result.invitation_token} (7일간 유효)`}catch(error){showError(error.message)}};
 document.querySelector('#save-outcomes').onclick=async event=>busy(event.currentTarget,async()=>{if(!currentPlanId)return;try{const outcomes=[...document.querySelectorAll('.outcome')].map(row=>({task_id:row.dataset.task,actual_hours:Number(row.querySelector('[data-k=actual]').value),rework_hours:Number(row.querySelector('[data-k=rework]').value),playtest_issues:Number(row.querySelector('[data-k=issues]').value),blockers:list(row.querySelector('[data-k=blockers]').value),completed:row.querySelector('[data-k=completed]').checked}));const result=await request(`/api/plans/${currentPlanId}/outcomes`,{outcomes});document.querySelector('#outcome-status').textContent=`${result.saved}개 작업 저장됨`}catch(error){showError(error.message)}});
 document.querySelector('#save-retrospective').onclick=async event=>busy(event.currentTarget,async()=>{if(!currentPlanId)return;try{const payload={satisfaction:Number(document.querySelector('#retro-satisfaction').value),core_loop_achieved:document.querySelector('#retro-core-loop').checked,summary:document.querySelector('#retro-summary').value.trim(),went_well:document.querySelector('#retro-well').value.trim(),problems:document.querySelector('#retro-problems').value.trim(),recommendations:document.querySelector('#retro-recommendations').value.trim()};if(!payload.summary)throw new Error('회고 요약을 입력하세요.');await request(`/api/plans/${currentPlanId}/retrospective`,payload);document.querySelector('#retro-status').textContent='프로젝트 완료됨';loadSaved()}catch(error){showError(error.message)}});
