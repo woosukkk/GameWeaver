@@ -14,14 +14,14 @@ class WebUITests(unittest.TestCase):
         css = (ROOT / "web" / "ui.css").read_text(encoding="utf-8")
         js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
 
-        self.assertIn('href="/ui.css?v=13"', html)
+        self.assertIn('href="/ui.css?v=14"', html)
         self.assertIn('게임 개발에서 <em>무엇을, 누가, 언제 만들지</em>', html)
         self.assertIn('게임 프로젝트 입력', html)
         self.assertIn('개발 업무 분해', html)
         self.assertIn('담당자·일정 추천', html)
         self.assertIn('@media (prefers-reduced-motion: reduce)', css)
         self.assertNotIn('/styles.css', html)
-        self.assertIn('src="/app.js?v=8"', html)
+        self.assertIn('src="/app.js?v=9"', html)
         self.assertIn('class="planning-progress"', html)
         self.assertIn('class="result-heading"', html)
         self.assertIn('id="document-form"', html)
@@ -44,6 +44,13 @@ class WebUITests(unittest.TestCase):
         if not node:
             self.skipTest("Node.js is required for the task card rendering test")
         completed = subprocess.run([node, str(ROOT / "tests" / "test_task_cards.js")], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
+
+    def test_progress_summary_counts_done_and_blocked_tasks(self):
+        node = os.environ.get("NODE_BINARY") or shutil.which("node")
+        if not node:
+            self.skipTest("Node.js is required for the progress summary test")
+        completed = subprocess.run([node, str(ROOT / "tests" / "test_progress_summary.js")], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
 
     def test_markdown_export_keeps_plan_facts_without_private_data(self):

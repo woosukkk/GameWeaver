@@ -496,12 +496,12 @@ details[open] > summary::after { transform: translateY(-25%) rotate(-135deg); }
 .document-item small { color: var(--text-3); font: 400 12px var(--mono); }
 .document-item button { height: 32px; padding: 0 12px; }
 
-.outcome { display: grid; grid-template-columns: minmax(140px, 1fr) repeat(4, 80px) minmax(140px, 1fr) auto; gap: 12px; align-items: end; padding: 12px 0; border-top: 1px solid var(--line); }
+.progress-summary { margin-top: 4px; color: var(--text-2); font: 400 12px var(--mono); font-variant-numeric: tabular-nums; }
+.outcome { display: grid; grid-template-columns: minmax(140px, 1fr) 64px 112px repeat(3, 80px) minmax(140px, 1fr); gap: 12px; align-items: end; padding: 12px 0; border-top: 1px solid var(--line); }
 .outcome:first-child { border-top: 0; }
 .outcome > b { align-self: center; font-weight: 500; }
 .outcome label { margin: 0; font-size: 12px; }
 .outcome label > span { display: block; margin-top: 8px; padding: 10px 0; color: var(--text); font-variant-numeric: tabular-nums; }
-.outcome .done { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; }
 .outcome input { font-variant-numeric: tabular-nums; }
 .feedback-panel > button { margin-top: 16px; }
 .retrospective-panel textarea { min-height: 80px; }

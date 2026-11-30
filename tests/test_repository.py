@@ -244,6 +244,19 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(1.5, calibration["effort_factor"])
         self.assertEqual(3, calibration["sample_count"])
 
+    def test_progress_status_is_stored_and_only_done_counts_as_completed(self):
+        connector = FakeConnector()
+        connector.detail["status"] = "confirmed"
+        connector.detail["input_json"] = '{"project":{"name":"테스트","genre":"Roguelike","engine":"Unity"}}'
+        connector.detail["result_json"] = '{"tasks":[{"id":"task_01","name":"Combat","estimated_hours":10},{"id":"task_02","name":"HUD","estimated_hours":6}]}'
+        repository = ProjectRepository({"database": "gameweaver"}, connector)
+        repository.save_outcomes(7, [{"task_id": "task_01", "actual_hours": 4, "status": "blocked", "blockers": ["asset"]},
+                                     {"task_id": "task_02", "actual_hours": 5, "status": "done"}])
+        rows = [params for query, params in connector.queries if "INSERT INTO task_outcomes" in query]
+        self.assertEqual([("blocked", False), ("done", True)], [(row[7], row[8]) for row in rows])
+        with self.assertRaisesRegex(ValueError, "작업 상태"):
+            repository.save_outcomes(7, [{"task_id": "task_01", "actual_hours": 1, "status": "paused"}])
+
     def test_invalid_plan_cannot_be_confirmed(self):
         connector = FakeConnector()
         connector.detail["result_json"] = '{"validation":{"valid":false}}'

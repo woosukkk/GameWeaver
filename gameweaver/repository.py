@@ -9,6 +9,8 @@ from uuid import uuid4
 
 from .auth import hash_password, session_token, token_hash, verify_password
 
+TASK_STATUSES = ("todo", "in_progress", "done", "blocked")
+
 
 class ProjectRepository:
     def __init__(self, config=None, connector=None):
@@ -154,11 +156,15 @@ class ProjectRepository:
                 issues = outcome.get("playtest_issues", 0)
                 if not isinstance(actual, (int, float)) or actual < 0 or not isinstance(rework, (int, float)) or rework < 0 or not isinstance(issues, int) or issues < 0:
                     raise ValueError("실제 시간, 재작업 시간, 플레이테스트 이슈는 0 이상이어야 합니다.")
+                # Older clients send only `completed`; calibration keeps reading the completed flag.
+                status = outcome.get("status", "done" if outcome.get("completed", True) else "in_progress")
+                if status not in TASK_STATUSES:
+                    raise ValueError("작업 상태는 시작 전, 진행 중, 완료, 차단 중 하나여야 합니다.")
                 cursor.execute("""INSERT INTO task_outcomes
-                    (plan_id,task_id,task_name,genre,engine,estimated_hours,actual_hours,completed,rework_hours,blockers,playtest_issues)
-                    VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                    ON DUPLICATE KEY UPDATE actual_hours=VALUES(actual_hours),completed=VALUES(completed),rework_hours=VALUES(rework_hours),blockers=VALUES(blockers),playtest_issues=VALUES(playtest_issues)""",
-                    (plan_id, task["id"], task["name"], project["genre"], project["engine"], task["estimated_hours"], actual, bool(outcome.get("completed", True)), rework, _dump(outcome.get("blockers", [])), issues))
+                    (plan_id,task_id,task_name,genre,engine,estimated_hours,actual_hours,status,completed,rework_hours,blockers,playtest_issues)
+                    VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                    ON DUPLICATE KEY UPDATE actual_hours=VALUES(actual_hours),status=VALUES(status),completed=VALUES(completed),rework_hours=VALUES(rework_hours),blockers=VALUES(blockers),playtest_issues=VALUES(playtest_issues)""",
+                    (plan_id, task["id"], task["name"], project["genre"], project["engine"], task["estimated_hours"], actual, status, status == "done", rework, _dump(outcome.get("blockers", [])), issues))
         return len(outcomes)
 
     def calibrations(self, min_samples=3, user_id=None):
@@ -253,7 +259,7 @@ class ProjectRepository:
         if not self.get(plan_id, user_id):
             return None
         with self._db(dictionary=True) as (_, cursor):
-            cursor.execute("SELECT task_id,actual_hours,completed,rework_hours,blockers,playtest_issues FROM task_outcomes WHERE plan_id=%s ORDER BY id", (plan_id,))
+            cursor.execute("SELECT task_id,actual_hours,status,completed,rework_hours,blockers,playtest_issues FROM task_outcomes WHERE plan_id=%s ORDER BY id", (plan_id,))
             outcomes = cursor.fetchall()
             cursor.execute("SELECT satisfaction,core_loop_achieved,summary,went_well,problems,recommendations FROM project_retrospectives WHERE plan_id=%s", (plan_id,))
             retrospective = cursor.fetchone()
