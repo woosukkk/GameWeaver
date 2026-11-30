@@ -236,11 +236,14 @@ Match Score = Skill + Experience + Preference + Availability + Learning Interest
 
 ## 구성
 
-- `gameweaver/`: 프로젝트 분석, Harness 구성, 태스크 생성, 매칭, 검증
+- `gameweaver/`: 프로젝트 분석, Harness 구성, 태스크 생성, 매칭, 검증, AI Agent, RAG, 범위 축소, MySQL 저장소
 - `web/`: 프로젝트/팀 입력과 분석 결과를 보여주는 단일 페이지 UI
 - `app.py`: Python 표준 라이브러리 기반 API·정적 파일 서버
-- `tests/`: 핵심 계획 및 검증 테스트
-- `docs/architecture.md`: 책임 분리와 처리 흐름
+- `knowledge/`: 공통 규칙·업무 템플릿, 장르·엔진 지식, RAG용 공개 자료와 데이터셋
+- `migrations/`, `migrate.py`: 버전형 MySQL 스키마 마이그레이션
+- `scripts/`: 검색 인덱스 생성, 검색 모드 비교, 공개 이슈 메타데이터 갱신
+- `tests/`: 계획·검증·저장·API·UI 테스트
+- `docs/`: [아키텍처](docs/architecture.md), [데이터 수집](docs/data-sources.md), [기술 검증](docs/technical-validation.md), [범위 축소 검증](docs/mvp-scope-validation.md)
 
 ## 실행
 
@@ -312,14 +315,42 @@ python scripts/build_knowledge_index.py --download-model
 
 ## API
 
-- `GET /api/health`: 상태 확인
+`/api/health`와 회원가입·로그인을 제외한 API는 로그인이 필요하며, 상태를 바꾸는 `POST`·`DELETE` 요청은 CSRF 토큰을 검증합니다.
+
+인증
+
+- `GET /api/health`: 상태와 AI 키 설정 여부 확인
+- `POST /api/auth/register`, `POST /api/auth/login`: 회원가입·로그인 (`email`, `password`)
+- `POST /api/auth/logout`: 로그아웃
+- `GET /api/auth/me`: 현재 사용자 조회
+
+계획
+
+- `POST /api/plan`: 프로젝트와 팀 정보를 분석해 계획 생성 후 저장
+- `POST /api/refine`: 기존 계획에 수정 제약조건을 적용해 새 버전으로 재배정 (`input`, 선택 `parent_plan_id`)
 - `GET /api/projects`: 최근 계획 목록
-- `GET /api/projects/{id}`: 저장된 입력과 계획 조회
-- `POST /api/plan`: 프로젝트와 팀 정보를 분석해 계획 생성
-- `POST /api/refine`: 기존 계획에 수정 제약조건을 적용해 재배정
+- `GET /api/plans/{id}`: 저장된 입력과 계획 조회 (`GET /api/projects/{id}`도 같은 동작)
+- `GET /api/projects/{project_key}/plans`: 프로젝트의 계획 버전 목록
+- `POST /api/plans/{id}/confirm`: 계획 확정
 - `GET /api/plans/{id}/scope-reduction`: 저장된 계획의 MVP 범위 축소안과 전후 검증 조회
 - `POST /api/plans/{id}/scope-reduction`: 본문 `{}`로 축소안을 새 초안 버전에 적용, 새 입력도 반환
+- `DELETE /api/projects/{project_key}`: 프로젝트와 모든 계획 버전 삭제
+
+실측과 회고
+
+- `POST /api/plans/{id}/outcomes`: 작업별 실제 공수·재작업·차단 사유·완료 여부 저장 (`outcomes`)
+- `POST /api/plans/{id}/retrospective`: 프로젝트 회고 저장
+- `GET /api/plans/{id}/feedback`: 저장된 실측과 회고 조회
+- `GET /api/calibrations`: 완료 작업 실측으로 계산한 공수 보정계수 조회
+
+팀과 문서
+
+- `POST /api/projects/{project_key}/invitations`: 팀원 초대 토큰 발급 (`email`, 선택 `role`, 7일 유효)
+- `POST /api/invitations/accept`: 초대 수락 (`token`)
+- `GET /api/projects/{project_key}/members`: 프로젝트 멤버 조회
 - `POST /api/documents`: 프로젝트 GDD 또는 플레이테스트 문서 저장 (`project_key`, `document_type`, `title`, `content`, 선택 `source_url`)
+- `GET /api/documents?project_key=...`: 프로젝트 문서 목록
+- `DELETE /api/documents/{id}`: 문서 삭제
 
 예제 요청은 `examples/project.json`에 있습니다.
 
@@ -342,30 +373,28 @@ python scripts/build_knowledge_index.py --download-model
 - 검증 완료: 결과 구조, 필수·중복·미배정 태스크, 존재하지 않는 팀원, 작업량 초과, dependency 누락·순환, 일정 초과, 70% 초과 업무 편중
 - 후속 개선: 실제 프로젝트 데이터에 따른 작업 시간·매칭 가중치 보정, 독립 정답셋 기반 검색·생성 품질 평가, 운영 환경 배포
 
-도메인 지식은 아래 `knowledge/` 구조로 분리한다. 현재 공통 규칙·역할, Roguelike, Visual Novel, Unity, Unreal Engine, Godot 데이터가 구성되어 있다.
+도메인 지식은 아래 `knowledge/` 구조로 분리되어 있다.
 
 ```text
 knowledge/
 ├── common/
-│   ├── development-phases.json
-│   ├── roles.json
-│   └── validation-rules.json
-├── genres/
-│   ├── roguelike.json
-│   ├── visual-novel.json
-│   ├── rpg.json
-│   └── puzzle.json
-├── engines/
-│   ├── unity.json
-│   ├── unreal.json
-│   └── godot.json
-└── platforms/
-    ├── pc.json
-    ├── mobile.json
-    └── web.json
+│   ├── planning.json          # 공통 규칙·도구·검증 조건
+│   └── task-contracts.json    # 업무별 산출물·완료 기준 템플릿
+├── genres/                    # 장르별 Context·Workflow·역할·태스크
+│   ├── action.json  platformer.json  puzzle.json  roguelike.json
+│   ├── rpg.json  simulation.json  visual-novel.json
+│   └── default.json           # 전용 데이터가 없는 장르의 공통 템플릿
+├── engines/                   # 엔진별 기술 목록
+│   ├── unity.json  unreal-engine.json  godot.json
+├── documents/                 # RAG 공개 지식 요약 (엔진·장르·플랫폼·공개 이슈)
+├── datasets/
+│   └── game-development-antipatterns/   # 포스트모템 440건 (CC BY 4.0)
+└── sources.json               # 출처 URL과 검토일
 ```
 
-각 시스템 지식은 적용 조건, 태스크, 요구 역량, 의존성, 목표별 작업량 범위와 검증 규칙을 가져야 한다.
+현재 장르 태스크는 `name`, `category`, `required_skills`, `estimated_hours`(단일값), `dependencies`를 가진다. 플랫폼 지식은 별도 파일 없이 `documents/platform-release.json`의 RAG 문서로만 제공한다.
+
+장기적으로 각 시스템 지식은 아래처럼 적용 조건, 태스크, 요구 역량, 의존성, 목표별 작업량 범위와 검증 규칙을 갖는 형태로 발전시킨다.
 
 ```json
 {
