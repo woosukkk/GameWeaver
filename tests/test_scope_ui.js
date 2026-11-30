@@ -45,7 +45,7 @@ async function check() {
   const statusElements = new Map();
   const statusContext = {
     document: {querySelector(selector) { if(!statusElements.has(selector))statusElements.set(selector,{textContent:'',innerHTML:'',hidden:false,disabled:false,scrollIntoView(){}});return statusElements.get(selector); }},
-    group() { return ''; }, escapeHtml(value) { return String(value); },
+    group() { return ''; }, escapeHtml(value) { return String(value); }, statusLabel(value) { return String(value); },
     loadFeedback() {}, loadMembers() {}, loadDocuments() {}, loadScopeReduction() {},
   };
   vm.createContext(statusContext);
@@ -54,10 +54,10 @@ async function check() {
   vm.runInContext(`let currentPlanId=null;let currentProjectKey=null;let lastInput={project:{duration_weeks:4},members:[]};${source.slice(renderStart,renderEnd)}`,statusContext);
   const plan={plan_id:7,project_key:'p',tasks:[],assignments:[],project_analysis:{name:'검증계획'},harness:{contexts:[],rules:[],tools:[],workflow:[]},member_workload:[],validation:{valid:false,errors:['일정 초과']},status:'draft'};
   statusContext.render(plan);
-  assert.equal(statusElements.get('#plan-readiness').textContent,'REVIEW NEEDED');
+  assert.equal(statusElements.get('#plan-readiness').textContent,'검토 필요');
   assert.equal(statusElements.get('#confirm-plan').disabled,true);
   statusContext.render({...plan,validation:{valid:true,errors:[]},status:'confirmed'});
-  assert.equal(statusElements.get('#plan-readiness').textContent,'READY TO BUILD');
+  assert.equal(statusElements.get('#plan-readiness').textContent,'바로 시작 가능');
   assert.equal(statusElements.get('#confirm-plan').textContent,'확정됨');
   statusContext.render({...plan,validation:{valid:true,errors:[]},status:'completed'});
   assert.equal(statusElements.get('#confirm-plan').textContent,'완료된 계획');

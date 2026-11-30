@@ -33,7 +33,7 @@ class WebUITests(unittest.TestCase):
         self.assertIn('class="result-details"', html)
         self.assertIn("firstAssignments", js)
         self.assertIn("Math.floor(schedule.start_week)+1", js)
-        self.assertIn("['HOURS'", js)
+        self.assertIn("['예상 시간'", js)
         self.assertLess(html.index('id="scope-panel"'), html.index('class="result-details"'))
         for field in ("platform", "contentScale", "deadline", "references", "excluded", "completed", "assets", "constraints", "useAi"):
             self.assertIn(f'name="{field}"', html)

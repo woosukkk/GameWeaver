@@ -5,10 +5,11 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../web/app.js'), 'utf8');
 const exporter = source.match(/function planMarkdown\([\s\S]*?\n\}/)?.[0];
-assert.ok(exporter, 'Markdown exporter must exist');
+const statusLabel = source.match(/function statusLabel\(status\)\{[^\r\n]+\}/)?.[0];
+assert.ok(exporter && statusLabel, 'Markdown exporter and status label helper must exist');
 const context = {};
 vm.createContext(context);
-vm.runInContext(exporter, context);
+vm.runInContext(`${statusLabel}\n${exporter}`, context);
 
 const input = {project: {duration_weeks: 4}, members: [
   {id: 'm1', name: '민수', email: 'minsu@example.com'},
@@ -30,7 +31,7 @@ const plan = {
 };
 const md = context.planMarkdown(plan, input);
 
-for (const text of ['# Dungeon Loop 실행 계획', '- 계획 버전: v2 · confirmed', '- 검증: 확인 필요', '  - 일정 초과',
+for (const text of ['# Dungeon Loop 실행 계획', '- 계획 버전: v2 · 확정', '- 검증: 확인 필요', '  - 일정 초과',
   '## 이번 주 시작할 작업', '- [ ] Player Controller (민수, 8시간)', '- [ ] Core Combat (민수, 12시간)',
   '| 1 | Player Controller | 민수 | 8h | 1주차 | - |', '| 3 | HUD | 지\\|수 | 6h | 2주차 | Player Controller |',
   '- 민수: 20 / 48시간', '### Core Combat', '- 산출물: 전투 모듈', '- [ ] 피해 처리를 확인합니다.']) {
