@@ -56,8 +56,13 @@ async function check() {
   statusContext.render(plan);
   assert.equal(statusElements.get('#plan-readiness').textContent,'검토 필요');
   assert.equal(statusElements.get('#confirm-plan').disabled,true);
+  assert.equal(statusElements.get('#save-outcomes').disabled,true);
+  assert.equal(statusElements.get('#save-retrospective').disabled,true);
+  assert.match(statusElements.get('#outcome-status').textContent,/확정하면/);
   statusContext.render({...plan,validation:{valid:true,errors:[]},status:'confirmed'});
   assert.equal(statusElements.get('#plan-readiness').textContent,'바로 시작 가능');
+  assert.equal(statusElements.get('#save-outcomes').disabled,false);
+  assert.equal(statusElements.get('#outcome-status').textContent,'');
   assert.equal(statusElements.get('#confirm-plan').textContent,'확정됨');
   statusContext.render({...plan,validation:{valid:true,errors:[]},status:'completed'});
   assert.equal(statusElements.get('#confirm-plan').textContent,'완료된 계획');
