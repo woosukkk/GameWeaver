@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import secrets
+import threading
 import time
 from http.cookies import SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -38,6 +39,16 @@ LOGGER.setLevel(logging.INFO)
 def effort_factors(payload, user_id):
     project = payload["project"]
     return {item["task_name"]: item["effort_factor"] for item in REPOSITORY.calibrations(user_id=user_id) if item["genre"] == project["genre"] and item["engine"] == project["engine"]}
+
+
+def warm_retrieval():
+    """Load the semantic encoder at startup; the first load takes ~25s and would otherwise land on the first AI plan."""
+    from gameweaver.rag import retrieve
+    try:
+        retrieve({"name": "warmup", "genre": "Roguelike", "engine": "Unity", "dimension": "2D", "platform": "PC", "goal": "MVP",
+                  "content_scale": "소규모", "description": "warmup", "mandatory_features": [], "reference_games": [], "use_ai": True})
+    except Exception as exc:  # retrieval falls back to lexical search on its own; warming is best effort
+        LOGGER.warning(event("retrieval_warmup_failed", error_type=type(exc).__name__))
 
 
 def _scope_plan_id(path):
@@ -294,4 +305,6 @@ class Handler(SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     port = int(os.getenv("GAMEWEAVER_PORT", "8000"))
     print(f"GameWeaver: http://localhost:{port}")
+    if os.getenv("OPENAI_API_KEY"):
+        threading.Thread(target=warm_retrieval, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

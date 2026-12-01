@@ -174,6 +174,23 @@ class AgentToolTests(unittest.TestCase):
             self.assertNotIn("private", str(caught.exception))
             self.assertEqual("provider_error", agent.last_trace["termination_reason"])
 
+    def test_env_budget_and_reasoning_effort_reach_every_request(self):
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "k", "GAMEWEAVER_AI_TIMEOUT": "abc", "OPENAI_REASONING_EFFORT": "low"}):
+            agent = PlanningAgent.from_env()
+        self.assertEqual((120, "low"), (agent.timeout, agent.reasoning_effort))
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "k", "GAMEWEAVER_AI_TIMEOUT": "500", "OPENAI_REASONING_EFFORT": ""}):
+            agent = PlanningAgent.from_env()
+        self.assertEqual((180, None), (agent.timeout, agent.reasoning_effort))
+        agent = PlanningAgent("k", reasoning_effort="low")
+        agent.start_run()
+        sent = []
+        response = Mock(read=Mock(return_value=b"{}"))
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=False)
+        with patch("gameweaver.ai.urlopen", side_effect=lambda request, timeout: sent.append(json.loads(request.data)) or response):
+            agent._request({"model": "m"})
+        self.assertEqual({"effort": "low"}, sent[0]["reasoning"])
+
     def test_invalid_contract_never_becomes_valid_model_output(self):
         for field, value in (("deliverables", []), ("acceptance_criteria", [""]), ("estimated_hours", True), ("evidence_source_ids", [1])):
             invalid = task()
