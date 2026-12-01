@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="게임 프로젝트의 태스크와 팀 역할을 설계하는 Dynamic Harness">
-  <title>GameWeaver — 게임 개발팀 실행 계획</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap"><link rel="stylesheet" href="/ui.css?v=21">
+  <title>GameWeaver — 게임 개발팀 실행 계획</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap"><link rel="stylesheet" href="/ui.css?v=22">
 </head>
 <body>
   <header class="topbar"><a class="brand" href="/" aria-label="GameWeaver 홈"><span class="mark">GW</span> GameWeaver</a><div class="account"><span class="status" id="server-status"><i></i> 연결 확인 중</span><span id="user-email"></span><button id="accept-invite" type="button" hidden>초대 수락</button><button id="logout" type="button" hidden>로그아웃</button></div></header>
@@ -86,11 +86,11 @@
       <div class="result-actions"><span id="team-members"></span><button id="copy-markdown" type="button">Markdown 복사</button><button id="save-markdown" type="button">Markdown 저장</button><button id="invite-member" type="button">팀원 초대</button><button id="confirm-plan" type="button">이 계획 확정</button><button id="delete-project" class="danger" type="button">프로젝트 삭제</button></div><p id="invite-result"></p>
       </section>
       <section class="view" data-view="schedule" aria-label="업무와 일정">
-      <section class="panel insight"><div class="panel-title"><h3>핵심 게임 루프</h3><span id="plan-version"></span></div><div id="core-loop" class="core-loop"></div><div id="ai-notice" class="notice" hidden></div></section>
-      <div class="result-grid"><section class="panel wide"><div class="panel-title"><h3>업무 배정</h3><span id="validation"></span></div><div id="tasks"></div></section><aside class="panel"><div class="panel-title"><h3>적용된 규칙</h3></div><div id="harness"></div></aside></div>
-      <section class="panel"><div class="panel-title"><h3>팀 작업량</h3><span>전체 개발 기간 기준</span></div><div id="workloads" class="workloads"></div></section>
+      <section class="panel people-panel"><div class="panel-title"><h3>담당자별 업무</h3><span id="validation"></span></div><div id="people" class="people"></div></section>
       <section class="panel timeline-panel"><div class="panel-title"><h3>개발 일정</h3><span>선행 작업과 담당자 순서 반영</span></div><div id="timeline"></div></section>
       <section class="panel validation-panel"><div class="panel-title"><h3>검증 결과</h3></div><div id="validation-errors"></div></section>
+      <section class="panel insight"><div class="panel-title"><h3>핵심 게임 루프</h3><span id="plan-version"></span></div><div id="core-loop" class="core-loop"></div><div id="ai-notice" class="notice" hidden></div></section>
+      <details class="advanced-fields task-details"><summary><span>업무 상세</span><small>산출물 · 완료 기준 · 근거 · 적용된 규칙</small></summary><div class="manual-body"><div class="result-grid"><section class="panel wide"><div class="panel-title"><h3>업무 배정</h3></div><div id="tasks"></div></section><aside class="panel"><div class="panel-title"><h3>적용된 규칙</h3></div><div id="harness"></div></aside></div></div></details>
       </section>
       <section class="view" data-view="progress" aria-label="진행 기록">
       <section class="panel feedback-panel"><div class="panel-title"><div><h3>진행 기록</h3><p id="progress-summary" class="progress-summary" aria-live="polite"></p></div><span>상태를 누르면 바로 저장됩니다</span></div><div id="outcomes"></div><p id="outcome-status" class="outcome-status" role="status" aria-live="polite"></p></section>
@@ -104,5 +104,5 @@
     </section>
     </div>
   </main>
-  <footer>GameWeaver <span>게임 개발팀 업무 분배와 일정</span></footer><script src="/app.js?v=14"></script>
+  <footer>GameWeaver <span>게임 개발팀 업무 분배와 일정</span></footer><script src="/app.js?v=15"></script>
 </body></html>
