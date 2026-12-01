@@ -10,8 +10,9 @@ class FakeCursor:
     lastrowid = 7
     rowcount = 1
 
-    def __init__(self, connector):
+    def __init__(self, connector, dictionary=False):
         self.connector = connector
+        self.dictionary = dictionary  # like mysql.connector: dict rows, so tuple indexing fails as it does in production
 
     def execute(self, query, params=None):
         self.query = query
@@ -28,8 +29,8 @@ class FakeCursor:
             return {"acquired": 1}
         if "SELECT role FROM project_members" in self.query:
             return self.connector.membership
-        if "SELECT COUNT(*) FROM project_members" in self.query:
-            return (1,)
+        if "SELECT COUNT(*)" in self.query and "FROM project_members" in self.query:
+            return {"member_count": 1} if self.dictionary else (1,)
         if "FROM project_invitations" in self.query:
             return {"project_key": "project-1", "role": "editor", "email": "member@example.com"}
         if "FROM project_retrospectives" in self.query:
@@ -62,7 +63,7 @@ class FakeConnection:
         self.connector = connector
 
     def cursor(self, dictionary=False):
-        return FakeCursor(self.connector)
+        return FakeCursor(self.connector, dictionary)
 
     def commit(self):
         self.connector.commits += 1

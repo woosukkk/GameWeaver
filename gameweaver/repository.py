@@ -309,8 +309,9 @@ class ProjectRepository:
             invitation = cursor.fetchone()
             if not invitation:
                 raise ValueError("유효한 초대를 찾을 수 없습니다.")
-            cursor.execute("SELECT COUNT(*) FROM project_members WHERE project_key=%s", (invitation["project_key"],))
-            if cursor.fetchone()[0] >= 6:
+            # This cursor returns dict rows, so the count must be read by name (tuple indexing raised KeyError on real MySQL).
+            cursor.execute("SELECT COUNT(*) AS member_count FROM project_members WHERE project_key=%s", (invitation["project_key"],))
+            if cursor.fetchone()["member_count"] >= 6:
                 raise ValueError("프로젝트 멤버는 최대 6명입니다.")
             cursor.execute("INSERT INTO project_members(project_key,user_id,role) VALUES(%s,%s,%s) ON DUPLICATE KEY UPDATE role=VALUES(role)", (invitation["project_key"], user_id, invitation["role"]))
             cursor.execute("DELETE FROM project_invitations WHERE token_hash=%s", (token_hash(token),))
