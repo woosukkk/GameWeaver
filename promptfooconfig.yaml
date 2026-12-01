@@ -1,0 +1,76 @@
+# GameWeaver AI benchmark for promptfoo (pinned 0.125.1). Runs the real model through the server's own code; calls are paid.
+#   Windows:  $env:PROMPTFOO_PYTHON=".venv\Scripts\python.exe"; npx promptfoo@0.125.1 eval --no-cache
+#   Report:   npx promptfoo@0.125.1 view
+# Cases are the fixed SCENARIOS / CONVERSATIONS in scripts/ai_benchmark.py (same as `python scripts/ai_benchmark.py`).
+description: GameWeaver AI 벤치마크 (계획 생성 · 자료 부족 시 웹 수집 · 대화형 입력)
+
+prompts:
+  - "{{label}}"  # the provider reads vars; the prompt text only names the case in the report
+
+providers:
+  - id: file://scripts/promptfoo_provider.py
+    label: gameweaver
+
+evaluateOptions:
+  maxConcurrency: 1  # one model run at a time, like a real user
+
+defaultTest:
+  vars:
+    kind: plan
+
+tests:
+  # Plan generation: AI plan used and validated, within the 120s AI budget, every must-have feature kept.
+  - &plan
+    description: 계획 · 로그라이크 3인 4주
+    vars: {case: 0, label: 로그라이크 3인 4주}
+    assert:
+      - type: javascript
+        value: JSON.parse(output).ai_used && JSON.parse(output).valid
+        metric: AI 계획 성공
+      - type: javascript
+        value: JSON.parse(output).plan_seconds <= 120
+        metric: 120초 안
+      - type: javascript
+        value: JSON.parse(output).mandatory_covered === JSON.parse(output).mandatory_total
+        metric: 필수 기능 포함
+  - {<<: *plan, description: 계획 · 플랫포머 2인 3주, vars: {case: 1, label: 플랫포머 2인 3주}}
+  - {<<: *plan, description: 계획 · RPG 4인 8주, vars: {case: 2, label: RPG 4인 8주}}
+  - {<<: *plan, description: 계획 · 비주얼 노벨 2인 4주, vars: {case: 3, label: 비주얼 노벨 2인 4주}}
+  # Thin knowledge: web research must run and bring https sources the plan can cite.
+  - &research
+    <<: *plan
+    description: 계획 · 자료 부족 리듬 던전
+    vars: {case: 4, label: 자료 부족 리듬 던전}
+    assert:
+      - type: javascript
+        value: JSON.parse(output).ai_used && JSON.parse(output).valid
+        metric: AI 계획 성공
+      - type: javascript
+        value: (JSON.parse(output).research || {}).items >= 1 && JSON.parse(output).research.https === JSON.parse(output).research.items
+        metric: 웹 자료 수집
+      - type: javascript
+        value: JSON.parse(output).mandatory_covered === JSON.parse(output).mandatory_total
+        metric: 필수 기능 포함
+  - {<<: *research, description: 계획 · 자료 부족 고양이 카페, vars: {case: 5, label: 자료 부족 고양이 카페}}
+  # Conversational intake: ends with the user's approval, no format errors, in a reasonable number of turns.
+  - &intake
+    description: 대화 · 정보를 한 번에 많이 줌
+    vars: {kind: intake, case: 0, label: 정보를 한 번에 많이 줌}
+    assert:
+      - type: javascript
+        value: JSON.parse(output).done && JSON.parse(output).errors === 0
+        metric: 대화 완료
+      - type: javascript
+        value: JSON.parse(output).turns <= 10
+        metric: 10턴 안
+  - <<: *intake
+    description: 대화 · 모호하게 시작하고 '너가 정해줘'
+    vars: {kind: intake, case: 1, label: 모호하게 시작}
+    assert:
+      - type: javascript
+        value: JSON.parse(output).done && JSON.parse(output).errors === 0
+        metric: 대화 완료
+      - type: javascript
+        value: JSON.parse(output).flagged_unsaid.length > 0
+        metric: 추정값 확인 요청
+  - {<<: *intake, description: 대화 · 중간에 다른 게임으로 바꿈, vars: {kind: intake, case: 2, label: 다른 게임으로 바꿈}}
