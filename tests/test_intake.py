@@ -36,9 +36,9 @@ class FakeAgent:
         return {"status": self.status, "output_text": json.dumps(self.result, ensure_ascii=False)}
 
 
-def turn(result, messages=None, draft=None, **agent_options):
-    agent = FakeAgent(result, **agent_options)
-    return intake_turn({"messages": messages or [{"role": "user", "content": "로그라이크 만들고 싶어"}], "draft": draft}, agent), agent
+def turn(result, messages=None, draft=None, status="completed", **payload):
+    agent = FakeAgent(result, status)
+    return intake_turn({"messages": messages or [{"role": "user", "content": "로그라이크 만들고 싶어"}], "draft": draft, **payload}, agent), agent
 
 
 class IntakeTests(unittest.TestCase):
@@ -62,11 +62,11 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(["genre", "members"], missing(draft)[:2])
 
     def test_turn_returns_question_draft_and_gaps(self):
-        result, agent = turn({"reply": "좋아요! 팀은 몇 명이에요?", "quick_replies": ["2명", "3명", "4명"], "done": True,
-                              "project": model_project(genre="Roguelike"), "members": []})
+        result, agent = turn({"reply": "좋아요! 팀은 몇 명이에요?", "quick_replies": ["2명", "3명", "4명"], "assumed": [], "user_confirmed": True,
+                              "project": model_project(genre="Roguelike"), "members": []}, review_asked=True)
         self.assertEqual("좋아요! 팀은 몇 명이에요?", result["reply"])
         self.assertEqual("Roguelike", result["draft"]["project"]["genre"])
-        self.assertFalse(result["done"], "done is ignored while required fields are missing")
+        self.assertFalse(result["done"], "the model cannot end the intake while required fields are missing")
         self.assertIn("팀원(2명 이상: 이름·잘하는 것·주당 시간)", result["missing"])
         body = agent.bodies[0]
         self.assertFalse(body["store"])
@@ -74,10 +74,19 @@ class IntakeTests(unittest.TestCase):
         self.assertIn("MISSING", body["input"][-1]["content"])
         self.assertIn("Boss Battle", body["instructions"], "known task names are offered for mandatory features")
 
-    def test_turn_is_done_only_when_everything_is_valid(self):
-        result, _ = turn({"reply": "준비됐어요!", "quick_replies": [], "done": True, **COMPLETE})
+    def test_done_needs_confirmed_values_a_shown_summary_and_user_approval(self):
+        reply = {"reply": "요약이에요. 이대로 계획을 만들까요?", "quick_replies": ["좋아요"], "assumed": [], "user_confirmed": True, **COMPLETE}
+        first, _ = turn(reply)
+        self.assertEqual((False, True), (first["done"], first["review_asked"]), "complete draft → summary step first")
+        result, agent = turn(reply, review_asked=True, assumed=["engine"])
         self.assertTrue(result["done"])
         self.assertEqual({"Programming": 4}, result["draft"]["members"][0]["skills"])
+        self.assertIn("게임 엔진", agent.bodies[0]["input"][-1]["content"], "previously assumed fields are sent as TO_CONFIRM")
+        guessed, _ = turn({**reply, "assumed": ["engine", "bogus"]}, review_asked=True)
+        self.assertFalse(guessed["done"], "a value the model chose itself must be confirmed first")
+        self.assertEqual((["engine"], ["확인: 게임 엔진"], False), (guessed["assumed"], guessed["missing"], guessed["review_asked"]))
+        declined, _ = turn({**reply, "user_confirmed": False}, review_asked=True)
+        self.assertFalse(declined["done"])
 
     def test_bad_conversations_are_rejected_before_any_model_call(self):
         agent = FakeAgent({})
@@ -89,7 +98,7 @@ class IntakeTests(unittest.TestCase):
 
     def test_broken_model_output_raises_ai_error(self):
         with self.assertRaises(AIError):
-            turn({"reply": "", "quick_replies": [], "done": False, "project": model_project(), "members": []})
+            turn({"reply": "", "quick_replies": [], "assumed": [], "user_confirmed": False, "project": model_project(), "members": []})
         with self.assertRaises(AIError):
             turn({}, status="incomplete")
 

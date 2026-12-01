@@ -177,7 +177,8 @@ function render(data) {
   const notice=document.querySelector('#ai-notice');notice.hidden=!data.ai?.fallback_reason;notice.textContent=data.ai?.fallback_reason||'';
   document.querySelector('#tasks').innerHTML=data.assignments.map((assignment,index)=>taskCard(assignment,index,taskById,memberById,evidenceById)).join('');
   document.querySelector('#harness').innerHTML=group('참고 지식',data.harness.contexts)+group('배정 규칙',data.harness.rules)+group('계산 도구',data.harness.tools)+`<div class="harness-group"><h4>진행 순서</h4><div class="flow">${data.harness.workflow.map(x=>`<span>${escapeHtml(x)}</span>`).join('')}</div></div>`;
-  document.querySelector('#workloads').innerHTML=data.member_workload.map(w=>{const m=memberById[w.member_id],ratio=Math.min(100,Math.round(w.assigned_hours/w.available_hours*100));return `<div class="person" data-thread="${thread(w.member_id)}"><b>${escapeHtml(m.name)}</b><div class="bar"><i style="width:${ratio}%"></i></div><small>${w.assigned_hours} / ${w.available_hours}h</small></div>`}).join('');
+  // One card per person: who does what, in start order, with their load. Details stay in the folded task list.
+  document.querySelector('#people').innerHTML=lastInput.members.map(member=>{const load=data.member_workload.find(item=>item.member_id===member.id),ratio=load?Math.min(100,Math.round(load.assigned_hours/load.available_hours*100)):0,mine=data.assignments.filter(item=>item.member_id===member.id).map(item=>taskById[item.task_id]).filter(Boolean).sort((a,b)=>(scheduleByTask[a.id]?.start_week??99)-(scheduleByTask[b.id]?.start_week??99));return `<article class="person-card" data-thread="${thread(member.id)}"><header><h4>${escapeHtml(member.name)}</h4><small>${load?`${load.assigned_hours} / ${load.available_hours}시간`:''}</small></header><div class="bar" role="img" aria-label="가용 시간의 ${ratio}% 배정"><i style="width:${ratio}%"></i></div><ol>${mine.map(task=>{const week=scheduleByTask[task.id];return `<li><b>${escapeHtml(task.name)}</b><span>${task.estimated_hours}시간${week?` · ${Math.floor(week.start_week)+1}주차`:''}</span></li>`}).join('')||'<li class="empty">맡은 업무가 없어요</li>'}</ol></article>`}).join('');
   const weeks=lastInput.project.duration_weeks;document.querySelector('#timeline').innerHTML=(data.schedule||[]).map(item=>{const task=taskById[item.task_id],left=item.start_week/weeks*100,width=Math.max(2,(item.end_week-item.start_week)/weeks*100);return `<div class="timeline-item" data-thread="${thread(item.member_id||ownerByTask[item.task_id])}" style="--weeks:${weeks}"><b>${escapeHtml(task.name)}</b><div class="timeline-track"><i style="left:${left}%;width:${width}%"></i></div><small>${item.start_week}–${item.end_week}주</small></div>`}).join('');
   document.querySelector('#validation-errors').innerHTML=data.validation.valid?'<p class="validation-ok">모든 검증을 통과했습니다.</p>':data.validation.errors.map(error=>`<p class="validation-error">${escapeHtml(error)}</p>`).join('');
   document.querySelector('#outcomes').innerHTML=data.tasks.map((task,index)=>`<div class="outcome" data-task="${escapeHtml(task.id)}" data-estimate="${task.estimated_hours}"><div class="outcome-name"><b>${escapeHtml(task.name)}</b><small>예상 ${task.estimated_hours}h</small></div><div class="status-pick" role="radiogroup" aria-label="${escapeHtml(task.name)} 상태">${[['todo','시작 전'],['in_progress','진행 중'],['done','완료'],['blocked','차단']].map(([value,label])=>`<label><input type="radio" name="status-${index}" data-k="status" value="${value}"${value==='todo'?' checked':''}><span>${label}</span></label>`).join('')}</div><details class="outcome-more"><summary>시간·이슈 기록</summary><div class="outcome-fields"><label>실제 시간<input data-k="actual" type="number" min="0" step="0.5" value="0"></label><label>재작업<input data-k="rework" type="number" min="0" step="0.5" value="0"></label><label>이슈<input data-k="issues" type="number" min="0" step="1" value="0"></label><label>차단 사유<input data-k="blockers" placeholder="에셋 지연, 기술 문제"></label></div></details></div>`).join('');
@@ -269,7 +270,7 @@ async function recordProgress(event){
 }
 
 // Conversational intake: the browser keeps the conversation, the server asks the next question and returns a validated draft.
-let intakeMessages=[],intakeDraft=null;
+let intakeMessages=[],intakeDraft=null,intakeAssumed=[],intakeReviewAsked=false;
 function intakeBubble(role,text){const item=document.createElement('li');item.className=role;item.textContent=text;const log=document.querySelector('#intake-log');log.append(item);log.scrollTop=log.scrollHeight}
 function intakeSummary({project,members}){return [project.name,project.genre,`${project.engine} ${project.dimension}`,`${project.duration_weeks}주 ${project.goal}`,`팀 ${members.length}명`].join(' · ')}
 async function sendIntake(text){
@@ -278,12 +279,12 @@ async function sendIntake(text){
   intakeBubble('user',text);intakeMessages.push({role:'user',content:text});input.value='';input.disabled=send.disabled=true;quick.replaceChildren();
   intakeBubble('assistant thinking','생각 중…');
   try{
-    const turn=await request('/api/intake',{messages:intakeMessages,draft:intakeDraft}).finally(()=>document.querySelector('#intake-log .thinking')?.remove());
-    intakeMessages.push({role:'assistant',content:turn.reply});intakeBubble('assistant',turn.reply);intakeDraft=turn.draft;fillForm(turn.draft);
+    const turn=await request('/api/intake',{messages:intakeMessages,draft:intakeDraft,assumed:intakeAssumed,review_asked:intakeReviewAsked}).finally(()=>document.querySelector('#intake-log .thinking')?.remove());
+    intakeMessages.push({role:'assistant',content:turn.reply});intakeBubble('assistant',turn.reply);intakeDraft=turn.draft;intakeAssumed=turn.assumed;intakeReviewAsked=turn.review_asked;fillForm(turn.draft);
     quick.replaceChildren(...turn.quick_replies.map(label=>{const button=document.createElement('button');button.type='button';button.textContent=label;return button}));
-    // Required fields complete → offer the plan even if the assistant still asks to confirm.
-    const ready=!turn.missing.length;document.querySelector('#intake-missing').textContent=ready?'준비 완료':`남은 항목 ${turn.missing.length}개`;
-    document.querySelector('#intake-done').hidden=!ready;if(ready)document.querySelector('#intake-summary').textContent=intakeSummary(turn.draft);
+    // The plan button appears only after the user approved the summary (the server decides `done`).
+    document.querySelector('#intake-missing').textContent=turn.done?'준비 완료':turn.review_asked?'요약 확인 중':`남은 항목 ${turn.missing.length}개`;
+    document.querySelector('#intake-done').hidden=!turn.done;if(turn.done)document.querySelector('#intake-summary').textContent=intakeSummary(turn.draft);
   }catch(error){intakeMessages.pop();intakeBubble('system',`${error.message} 다시 보내거나 아래 직접 입력으로 이어갈 수 있어요.`)}
   finally{input.disabled=send.disabled=false;input.focus()}
 }
