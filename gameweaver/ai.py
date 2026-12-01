@@ -97,6 +97,7 @@ class PlanningAgent:
     def __init__(self, api_key, model=None, base_url=None, timeout=60, max_model_calls=3, max_tool_calls=6, reasoning_effort=None):
         self.api_key = api_key
         self.reasoning_effort = reasoning_effort
+        self.on_event = None  # optional callback(message) so the server can show progress while the user waits
         self.model = model or os.getenv("OPENAI_MODEL", "gpt-5.6-terra")
         self.base_url = (base_url or os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
         self.timeout = max(1, min(float(timeout), 180))
@@ -123,6 +124,13 @@ class PlanningAgent:
         self._seen_call_ids = set()
         self.last_trace = {"model_calls": 0, "tool_calls": 0, "events": [], "termination_reason": "running",
                            "input_tokens": 0, "output_tokens": 0}
+
+    def _emit(self, message):
+        if self.on_event:
+            try:
+                self.on_event(message)
+            except Exception:  # a closed browser must not break planning
+                self.on_event = None
 
     def _stop(self, reason, message):
         self.last_trace["termination_reason"] = reason
@@ -211,6 +219,7 @@ class PlanningAgent:
         while self.last_trace["model_calls"] < self.max_model_calls:
             self._check_time()
             self.last_trace["model_calls"] += 1
+            self._emit(f"AI가 계획을 {'다시 고쳐 ' if self.last_trace['model_calls'] > 1 else ''}쓰고 있어요 ({self.last_trace['model_calls']}/{self.max_model_calls})")
             body = {"model": self.model, "instructions": instructions, "input": conversation, "store": False,
                     "max_output_tokens": 5000,
                     "text": {"format": {"type": "json_schema", "name": "game_project_plan", "strict": True, "schema": TASK_SCHEMA}}}
@@ -272,6 +281,7 @@ class PlanningAgent:
                     self._seen_tools.add(signature)
                     result = self._execute_tool(name, arguments, project, members, harness, revision_request, knowledge_documents)
                     event["status"] = "ok"
+                    self._emit(_progress_message(name, result))
                 except AIError:
                     raise
                 except (ValueError, KeyError, TypeError, json.JSONDecodeError):
@@ -282,6 +292,16 @@ class PlanningAgent:
                 self._check_time()
                 conversation.append({"type": "function_call_output", "call_id": call["call_id"], "output": json.dumps(result, ensure_ascii=False)})
         self._stop("model_call_limit", "AI 모델 호출 상한에 도달했습니다.")
+
+
+def _progress_message(name, result):
+    if name == "search_knowledge":
+        titles = [item.get("title", "") for item in result.get("evidence", [])][:3]
+        return f"자료를 더 찾았어요: {', '.join(titles)}" if titles else "자료를 더 찾아봤어요"
+    validation = result.get("validation", result)
+    if validation.get("valid"):
+        return "검증 통과: 담당자·일정·완료 기준이 모두 맞아요"
+    return f"검증에서 고칠 점을 찾았어요: {validation.get('errors', ['확인 필요'])[0]}"
 
 
 def _output_text(output):

@@ -334,7 +334,8 @@ details[open] > summary::after { transform: translateY(-25%) rotate(-135deg); }
 .loading .primary span::after { content: ' · 분석 중'; }
 
 /* Planning progress, the one live element */
-.planning-progress { display: none; margin-top: 16px; padding: 20px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 8px; }
+/* Floating progress log: visible from any view while a plan is made, one line per stage the server reports. */
+.planning-progress { display: none; position: fixed; right: 24px; bottom: 24px; z-index: 6; width: min(440px, calc(100vw - 32px)); max-height: 60vh; overflow-y: auto; padding: 20px; background: var(--card); border: 1px solid var(--accent-fill); border-radius: 8px; box-shadow: var(--glow), 0 12px 32px rgba(0, 0, 0, .45); }
 .loading .planning-progress { display: block; }
 .planning-head { display: flex; align-items: center; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .planning-head b, .planning-head small, .planning-progress li b, .planning-progress li small { display: block; }
@@ -342,12 +343,13 @@ details[open] > summary::after { transform: translateY(-25%) rotate(-135deg); }
 .planning-head small, .planning-progress li small { margin-top: 4px; color: var(--text-3); font-size: 12px; }
 .planning-orb { flex: none; width: 16px; height: 16px; border: 1.5px solid var(--line-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin .9s linear infinite; }
 .planning-progress ol { display: grid; gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; }
-.planning-progress li { display: flex; align-items: flex-start; gap: 12px; opacity: .45; animation: step-on .3s var(--ease) forwards; }
-.planning-progress li:nth-child(2) { animation-delay: .7s; }
-.planning-progress li:nth-child(3) { animation-delay: 1.4s; }
+.planning-progress li { display: flex; align-items: flex-start; gap: 12px; color: var(--text-2); animation: step-on .2s var(--ease); }
+.planning-progress li.active { color: var(--text); }
+.planning-progress li.active i { color: var(--accent); }
+.planning-progress li ul { margin: 4px 0 0; padding-left: 16px; color: var(--text-3); font-size: 12px; }
 .planning-progress li i { display: grid; place-items: center; width: 20px; height: 20px; color: var(--text-2); background: var(--raised); border-radius: 50%; font-size: 11px; font-style: normal; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@keyframes step-on { to { opacity: 1; } }
+@keyframes step-on { from { opacity: 0; } }
 
 /* Saved plans */
 .saved { margin-bottom: 24px; }
@@ -642,12 +644,13 @@ footer span { color: var(--text-3); font: 400 12px var(--mono); }
   #export-data { display: none; }
   .form-panel, .view > .panel, .result-grid > .panel { padding: 16px; }
   .manual-entry > summary small { display: none; }
+  .planning-progress { right: 16px; bottom: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
   .planning-orb { animation-duration: 2.4s; }
-  .planning-progress li { animation: none; opacity: 1; }
+  .planning-progress li { animation: none; }
   .view { animation: none; }
   .results.entering > .result-title, .results.entering .view[data-view="plan"] > * { animation-name: results-fade; }
 }

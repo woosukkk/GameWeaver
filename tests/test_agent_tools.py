@@ -194,6 +194,18 @@ class AgentToolTests(unittest.TestCase):
             agent._request({"model": "m"})
         self.assertEqual({"effort": "low"}, sent[0]["reasoning"])
 
+    def test_progress_is_reported_while_planning_and_a_broken_listener_is_ignored(self):
+        events = []
+        agent = self.agent([tool_call("validate_plan", {"tasks": [task()]}), final_response()])
+        agent.on_event = events.append
+        self.plan(agent)
+        self.assertEqual("AI가 계획을 쓰고 있어요 (1/3)", events[0])
+        self.assertTrue(events[1].startswith(("검증 통과", "검증에서 고칠 점을 찾았어요")), events[1])
+        self.assertEqual("AI가 계획을 다시 고쳐 쓰고 있어요 (2/3)", events[2])
+        broken = self.agent([final_response()])
+        broken.on_event = Mock(side_effect=OSError("browser closed"))
+        self.assertEqual("Boss Battle", self.plan(broken)["tasks"][0]["name"])
+
     def test_invalid_contract_never_becomes_valid_model_output(self):
         for field, value in (("deliverables", []), ("acceptance_criteria", [""]), ("estimated_hours", True), ("evidence_source_ids", [1])):
             invalid = task()

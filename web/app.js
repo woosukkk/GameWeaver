@@ -60,8 +60,8 @@ async function request(path,payload,method) {
 
 // The form's error line lives in the design view; other views show errors under the plan title.
 function showError(message){(workspaceEl.dataset.view&&workspaceEl.dataset.view!=='design'?document.querySelector('#view-error'):errorEl).textContent=message}
-form.onsubmit=async event=>{event.preventDefault();await busy(form.querySelector('.primary'),async()=>{try{lastInput=input();render(await request('/api/plan',lastInput));loadSaved()}catch(error){showError(error.message)}})};
-document.querySelector('#refine').onclick=async event=>{const revision=document.querySelector('#revision').value.trim();if(!revision)return;await busy(event.currentTarget,async()=>{try{render(await request('/api/refine',{input:lastInput,request:revision,parent_plan_id:currentPlanId}));loadSaved()}catch(error){showError(error.message)}})};
+form.onsubmit=async event=>{event.preventDefault();await busy(form.querySelector('.primary'),async()=>{try{lastInput=input();render(await planRequest('/api/plan',lastInput));loadSaved()}catch(error){showError(error.message)}})};
+document.querySelector('#refine').onclick=async event=>{const revision=document.querySelector('#revision').value.trim();if(!revision)return;await busy(event.currentTarget,async()=>{try{render(await planRequest('/api/refine',{input:lastInput,request:revision,parent_plan_id:currentPlanId}));loadSaved()}catch(error){showError(error.message)}})};
 
 function taskCard(assignment,index,taskById,memberById,evidenceById) {
   const task=taskById[assignment.task_id],member=memberById[assignment.member_id];
@@ -295,6 +295,19 @@ async function sendIntake(text){
   }catch(error){intakeMessages.pop();intakeBubble('system',`${error.message} 다시 보내거나 아래 직접 입력으로 이어갈 수 있어요.`)}
   finally{input.disabled=send.disabled=false;input.focus()}
 }
+// Plan creation streams one JSON line per stage (checking data, web research, AI drafts, validation, saving) so a
+// 1-2 minute wait shows what is happening; the last line carries the plan or an error.
+function planStep(event){const steps=document.querySelector('#planning-steps');steps.querySelector('.active')?.classList.replace('active','done');steps.querySelectorAll('.done i').forEach(mark=>{mark.textContent='✓'});const item=document.createElement('li');item.className='active';item.innerHTML=`<i aria-hidden="true">●</i><span><b></b>${event.items?.length?'<ul></ul>':''}</span>`;item.querySelector('b').textContent=event.message;(event.items||[]).forEach(title=>{const line=document.createElement('li');line.textContent=title;item.querySelector('ul').append(line)});steps.append(item);steps.closest('.planning-progress').scrollTop=steps.scrollHeight}
+async function planRequest(path,payload){
+  errorEl.textContent='';document.querySelector('#view-error').textContent='';document.querySelector('#planning-steps').replaceChildren();
+  const csrf=document.cookie.split('; ').find(value=>value.startsWith('gameweaver_csrf='));
+  const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/x-ndjson','X-CSRF-Token':csrf?decodeURIComponent(csrf.split('=').slice(1).join('=')):''},body:JSON.stringify(payload)});
+  if(!res.ok){const data=await res.json().catch(()=>({}));throw new Error(data.error||'요청에 실패했습니다.')}
+  const reader=res.body.getReader(),decoder=new TextDecoder();let buffer='';
+  for(;;){const {value,done}=await reader.read();buffer+=decoder.decode(value||new Uint8Array(),{stream:!done});let end;while((end=buffer.indexOf('\n'))>=0){const line=buffer.slice(0,end).trim();buffer=buffer.slice(end+1);if(!line)continue;const event=JSON.parse(line);if(event.error)throw new Error(event.error);if(event.result)return event.result;planStep(event)}if(done)break}
+  throw new Error('계획 응답이 중간에 끊겼어요. 최근 계획에 저장됐는지 확인하거나 다시 시도해 주세요.');
+}
+
 // AI help for the remaining manual work. Drafts only fill the form for the plan they were asked for; the user still saves.
 async function assist(button,path,payload,done){const planId=currentPlanId,label=button.textContent;if(!planId)return;button.disabled=true;button.textContent='AI 작업 중…';try{const result=await request(`/api/plans/${planId}/${path}`,payload);if(planId===currentPlanId)done(result)}catch(error){showError(error.message)}finally{button.disabled=false;button.textContent=label}}
 const assistStatus=message=>{document.querySelector('#assist-status').textContent=message};

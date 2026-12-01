@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="게임 프로젝트의 태스크와 팀 역할을 설계하는 Dynamic Harness">
-  <title>GameWeaver — 게임 개발팀 실행 계획</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap"><link rel="stylesheet" href="/ui.css?v=25">
+  <title>GameWeaver — 게임 개발팀 실행 계획</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap"><link rel="stylesheet" href="/ui.css?v=27">
 </head>
 <body>
   <header class="topbar"><a class="brand" href="/" aria-label="GameWeaver 홈"><span class="mark">GW</span> GameWeaver</a><div class="account"><span class="status" id="server-status"><i></i> 연결 확인 중</span><span id="user-email"></span><button id="export-data" type="button" hidden>내 데이터 내보내기</button><button id="accept-invite" type="button" hidden>초대 수락</button><button id="logout" type="button" hidden>로그아웃</button></div></header>
@@ -67,15 +67,11 @@
       </div></details>
       <button class="primary" type="submit"><span>플랜 생성하기</span><b>→</b></button><p class="error" id="error" role="alert"></p>
     </form>
-    <aside class="planning-progress" aria-live="polite" aria-label="계획 생성 진행 상태">
-      <div class="planning-head"><span class="planning-orb"></span><div><b>GameWeaver가 실행 계획을 구성 중입니다</b><small>프로젝트 컨텍스트와 팀 역량을 함께 분석합니다.</small></div></div>
-      <ol>
-        <li><i>✓</i><span><b>프로젝트 제약조건 분석</b><small>장르 · 엔진 · 기간 · 목표</small></span></li>
-        <li><i>✓</i><span><b>프로젝트 맞춤 규칙 구성</b><small>장르·엔진 지식 · 배정 규칙 · 검증 조건</small></span></li>
-        <li><i>●</i><span><b>태스크와 담당자 매칭</b><small>의존성과 가용 공수 검증</small></span></li>
-      </ol>
-    </aside>
     </section>
+    <aside class="planning-progress" aria-live="polite" aria-label="계획 생성 진행 상태">
+      <div class="planning-head"><span class="planning-orb"></span><div><b>실행 계획을 만들고 있어요</b><small>지금 하는 일을 하나씩 보여 드릴게요</small></div></div>
+      <ol id="planning-steps"></ol>
+    </aside>
     <section id="results" class="results" hidden>
       <div class="result-title"><p class="result-breadcrumb">프로젝트 <span>/</span> <span id="view-label">실행 계획</span></p><div class="result-heading"><div><p class="eyebrow">계획 완료 · <span id="ai-mode"></span></p><h2 id="result-name"></h2><p id="result-summary"></p></div><span id="plan-readiness" class="result-live">검토 필요</span></div></div><p id="view-error" class="error" role="alert"></p>
       <section class="view" data-view="plan" aria-label="실행 계획">
@@ -105,5 +101,5 @@
     </section>
     </div>
   </main>
-  <footer>GameWeaver <span>게임 개발팀 업무 분배와 일정</span></footer><script src="/app.js?v=19"></script>
+  <footer>GameWeaver <span>게임 개발팀 업무 분배와 일정</span></footer><script src="/app.js?v=20"></script>
 </body></html>

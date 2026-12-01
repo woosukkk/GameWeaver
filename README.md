@@ -353,6 +353,7 @@ python scripts/build_knowledge_index.py --download-model
 - `GET /api/projects/{project_key}/members`: 프로젝트 멤버 조회
 - `POST /api/documents`: 프로젝트 GDD 또는 플레이테스트 문서 저장 (`project_key`, `document_type`, `title`, `content`, 선택 `source_url`)
 - `GET /api/documents?project_key=...`: 프로젝트 문서 목록
+- `POST /api/plan`, `POST /api/refine`에 `Accept: application/x-ndjson`을 보내면 진행 상황을 JSON 한 줄씩 바로 받는다(`{message, items?}` … 마지막 줄 `{result}` 또는 `{error}`). 화면은 이 방식으로 자료 확인·자료 부족 이유·찾은 웹 자료·AI 작성 차례·검증 결과·저장을 떠 있는 진행 패널에 하나씩 보여 준다. 헤더가 없으면 지금처럼 결과를 한 번에 돌려준다
 - `POST /api/plan`, `POST /api/refine`의 응답에는 자료가 부족해 웹 자료를 자동으로 찾았을 때 `auto_research: {reasons, saved}`가 붙음
 - `POST /api/plans/{id}/research`: AI가 웹 검색으로 자료 3~5건을 찾아 출처 URL과 함께 `research`(AI 수집) 문서로 저장. 이미 저장한 URL은 건너뜀. 편집 권한 필요, 사용자당 10분에 20회
 - `POST /api/plans/{id}/draft`: `{kind: "retrospective" | "gdd"}` 초안 반환(저장하지 않음). 회고는 진행 기록의 실제 수치만 사용

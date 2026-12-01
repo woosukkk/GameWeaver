@@ -118,23 +118,67 @@ class Handler(SimpleHTTPRequestHandler):
         secure = "; Secure" if os.getenv("APP_ENV") == "production" else ""
         return f"gameweaver_csrf={token or ''}; SameSite=Lax; Path=/; Max-Age={'0' if clear else '2592000'}{secure}"
 
-    def _plan_documents(self, plan_input, user):
+    def _plan_documents(self, plan_input, user, send):
         """Project documents for planning. When stored knowledge is thin, web research fills the gap before the plan."""
+        send(message="내부 자료와 비슷한 프로젝트를 살펴보고 있어요")
         documents = REPOSITORY.search_documents(plan_input["project"], user_id=user["id"])
         agent = PlanningAgent.from_env() if plan_input["project"].get("use_ai") else None
         if not agent:
             return documents, [], []
         project = _normalize(plan_input)["project"]
-        reasons = knowledge_gaps(project, retrieve(project), documents)
-        if not reasons or not ASSIST_LIMITER.allow(user["id"]):
+        retrieved = retrieve(project)
+        reasons = knowledge_gaps(project, retrieved, documents)
+        if not reasons:
+            send(message=f"내부 자료로 충분해요 (공개 자료 {len(retrieved)}건, 내 문서 {len(documents)}건)")
             return documents, [], []
+        if not ASSIST_LIMITER.allow(user["id"]):
+            send(message="자료가 부족하지만 AI 요청 한도에 걸려 웹 검색은 건너뛰어요")
+            return documents, [], []
+        send(message=f"자료가 부족해요 ({', '.join(reasons)}). 웹에서 찾아볼게요")
         try:
             found = research(project, agent)
         except AIError:
             found = []  # planning still runs on what we have; the notice says nothing was found
         finally:
             self._log_ai("auto_research", user, agent)
+        send(message=f"웹 자료 {len(found)}건을 찾았어요" if found else "웹에서 새 자료를 찾지 못했어요", items=[item["title"] for item in found])
         return [*documents, *as_documents(found)], found, reasons
+
+    def _make_plan(self, payload, user, send):
+        refine = self.path == "/api/refine"
+        plan_input = payload["input"] if refine else payload
+        documents, found, reasons = self._plan_documents(plan_input, user, send)
+        agent = PlanningAgent.from_env() if plan_input["project"].get("use_ai") else None
+        if agent:
+            agent.on_event = lambda message: send(message=message)
+        else:
+            send(message="규칙으로 업무를 나누고 담당자를 맞추고 있어요")
+        options = {"agent": agent, "effort_factors": effort_factors(plan_input, user["id"]), "knowledge_documents": documents,
+                   "similar_cases": REPOSITORY.similar_cases(plan_input["project"], user_id=user["id"])}
+        result = refine_plan(payload, **options) if refine else create_plan(payload, **options)
+        if result["ai"].get("fallback_reason") and result["ai"].get("requested"):
+            send(message="AI 계획을 끝내지 못해 규칙 기반 계획으로 바꿨어요")
+        send(message="계획을 저장하고 있어요")
+        result.update(REPOSITORY.save(plan_input, result, payload.get("parent_plan_id") if refine else None, user["id"]))
+        self._save_research(result["project_key"], found, user)
+        result["auto_research"] = {"reasons": reasons, "saved": len(found)} if reasons else None
+        return result
+
+    def _start_stream(self):
+        """Progress as JSON lines while the plan is made; the last line carries the result or an error."""
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        self.close_connection = True  # no Content-Length: the body ends when the connection closes
+
+        def send(**fields):
+            try:
+                self.wfile.write((json.dumps(fields, ensure_ascii=False) + "\n").encode())
+                self.wfile.flush()
+            except OSError:  # the browser left; the plan is still made and saved
+                pass
+        return send
 
     def _save_research(self, project_key, found, user):
         known = {item["source_url"] for item in REPOSITORY.list_documents(project_key, user["id"])}
@@ -250,13 +294,19 @@ class Handler(SimpleHTTPRequestHandler):
                 REPOSITORY.logout(cookie.value if cookie else None)
                 expired = "gameweaver_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"
                 return self._json(200, {"logged_out": True}, [expired, self._csrf_cookie(clear=True)])
-            if self.path == "/api/plan":
-                documents, found, reasons = self._plan_documents(payload, user)
-                result = create_plan(payload, effort_factors=effort_factors(payload, user["id"]), similar_cases=REPOSITORY.similar_cases(payload["project"], user_id=user["id"]), knowledge_documents=documents)
-                result.update(REPOSITORY.save(payload, result, user_id=user["id"]))
-                self._save_research(result["project_key"], found, user)
-                result["auto_research"] = {"reasons": reasons, "saved": len(found)} if reasons else None
-                return self._json(200, result)
+            if self.path in ("/api/plan", "/api/refine"):
+                _normalize(payload["input"] if self.path == "/api/refine" else payload)  # reject bad input before streaming starts
+                if "application/x-ndjson" not in self.headers.get("Accept", ""):
+                    return self._json(200, self._make_plan(payload, user, lambda **fields: None))
+                send = self._start_stream()
+                try:
+                    send(result=self._make_plan(payload, user, send))
+                except ValueError as exc:
+                    send(error=str(exc))
+                except Exception as exc:
+                    LOGGER.exception(event("unhandled_error", request_id=self._trace_id(), method=self.command, path=self.path, error_type=type(exc).__name__))
+                    send(error="계획 생성 중 오류가 발생했습니다.")
+                return
             if self.path == "/api/intake":
                 agent = PlanningAgent.from_env()
                 if not agent:
@@ -303,13 +353,6 @@ class Handler(SimpleHTTPRequestHandler):
                 project_key = self.path.split("/")[3]
                 token = REPOSITORY.invite(project_key, payload.get("email"), payload.get("role", "editor"), user["id"])
                 return self._json(200, {"invitation_token": token, "expires_in_days": 7})
-            if self.path == "/api/refine":
-                documents, found, reasons = self._plan_documents(payload["input"], user)
-                result = refine_plan(payload, effort_factors=effort_factors(payload["input"], user["id"]), similar_cases=REPOSITORY.similar_cases(payload["input"]["project"], user_id=user["id"]), knowledge_documents=documents)
-                result.update(REPOSITORY.save(payload["input"], result, payload.get("parent_plan_id"), user["id"]))
-                self._save_research(result["project_key"], found, user)
-                result["auto_research"] = {"reasons": reasons, "saved": len(found)} if reasons else None
-                return self._json(200, result)
             path = urlparse(self.path).path
             if path.startswith("/api/plans/") and path.endswith("/scope-reduction"):
                 plan_id = _scope_plan_id(path)
