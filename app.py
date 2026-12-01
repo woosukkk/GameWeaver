@@ -205,7 +205,7 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/auth/me":
             user = self._user()
             if not user:
-                return self._json(401, {"error": "로그인이 필요합니다."})
+                return self._json(200, {"user": None})  # "not signed in" is an answer, not an error (keeps the console clean)
             csrf = self._cookies().get("gameweaver_csrf")
             return self._json(200, {"user": user}, [] if csrf else [self._csrf_cookie(csrf_token())])
         if path.startswith("/api/") and not (user := self._require_user()):
