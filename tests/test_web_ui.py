@@ -14,14 +14,14 @@ class WebUITests(unittest.TestCase):
         css = (ROOT / "web" / "ui.css").read_text(encoding="utf-8")
         js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
 
-        self.assertIn('href="/ui.css?v=18"', html)
+        self.assertIn('href="/ui.css?v=19"', html)
         self.assertIn('게임 개발에서 <em>무엇을, 누가, 언제 만들지</em>', html)
         self.assertIn('게임 프로젝트 입력', html)
         self.assertIn('개발 업무 분해', html)
         self.assertIn('담당자·일정 추천', html)
         self.assertIn('@media (prefers-reduced-motion: reduce)', css)
         self.assertNotIn('/styles.css', html)
-        self.assertIn('src="/app.js?v=11"', html)
+        self.assertIn('src="/app.js?v=12"', html)
         self.assertIn('class="planning-progress"', html)
         self.assertIn('class="result-heading"', html)
         self.assertIn('id="document-form"', html)
@@ -37,8 +37,11 @@ class WebUITests(unittest.TestCase):
         self.assertIn("Math.floor(schedule.start_week)+1", js)
         self.assertIn("['예상 시간'", js)
         self.assertLess(html.index('id="scope-panel"'), html.index('data-view="schedule"'))
-        self.assertLess(html.index('data-view="schedule"'), html.index('id="save-outcomes"'))
+        self.assertLess(html.index('data-view="schedule"'), html.index('id="outcomes"'))
         self.assertIn("showView('plan')", js)
+        self.assertNotIn('id="save-outcomes"', html)
+        self.assertIn('data-k="role"', js)
+        self.assertIn('class="advanced-fields retro-more"', html)
         for field in ("platform", "contentScale", "deadline", "references", "excluded", "completed", "assets", "constraints", "useAi"):
             self.assertIn(f'name="{field}"', html)
         self.assertRegex(css, r"\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}")
@@ -55,6 +58,13 @@ class WebUITests(unittest.TestCase):
         if not node:
             self.skipTest("Node.js is required for the progress summary test")
         completed = subprocess.run([node, str(ROOT / "tests" / "test_progress_summary.js")], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
+
+    def test_progress_records_save_on_change_and_confirm_drafts_once(self):
+        node = os.environ.get("NODE_BINARY") or shutil.which("node")
+        if not node:
+            self.skipTest("Node.js is required for the progress record test")
+        completed = subprocess.run([node, str(ROOT / "tests" / "test_record_progress.js")], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
 
     def test_markdown_export_keeps_plan_facts_without_private_data(self):
