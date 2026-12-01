@@ -66,6 +66,9 @@ class AgentToolTests(unittest.TestCase):
         self.assertEqual(["new-public"], result["tasks"][0]["evidence_source_ids"])
         body = agent._request.call_args.args[0]
         self.assertIn(first["output"][0], body["input"])
+        context = json.loads(body["input"][0]["content"])
+        hours = sum(member["available_hours_per_week"] for member in self.data["members"])
+        self.assertEqual(hours * self.data["project"]["duration_weeks"], context["team_capacity"]["total_hours"])
         tool_output = next(value for value in body["input"] if value.get("type") == "function_call_output")
         self.assertEqual("call1", tool_output["call_id"])
         self.assertEqual("new-public", json.loads(tool_output["output"])["evidence"][0]["source_id"])

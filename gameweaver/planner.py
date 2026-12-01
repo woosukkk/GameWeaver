@@ -298,7 +298,10 @@ def _validate(tasks, assignments, workload, members, project=None, schedule=None
     if total_hours and any(item["assigned_hours"] / total_hours > 0.7 for item in workload) and len(workload) > 1:
         errors.append("전체 작업의 70%를 초과하여 한 팀원에게 집중되었습니다.")
     if project and schedule and any(item["end_week"] > project["duration_weeks"] for item in schedule):
-        errors.append("의존성과 담당자 작업 순서를 고려한 일정이 개발 기간을 초과합니다.")
+        # Numbers tell the planning agent (and the team) how far over it is and whose queue causes it.
+        latest = max(schedule, key=lambda item: item["end_week"])
+        name = next((member["name"] for member in members if member["id"] == latest.get("member_id")), latest.get("member_id"))
+        errors.append(f"의존성과 담당자 작업 순서를 고려한 일정이 개발 기간을 초과합니다(가장 늦게 끝나는 {name}: {latest['end_week']}주 / 기간 {project['duration_weeks']}주).")
     return {"valid": not errors, "errors": errors}
 
 

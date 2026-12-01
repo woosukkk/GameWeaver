@@ -53,6 +53,11 @@ class PlannerTests(unittest.TestCase):
         self.assertTrue(plan["validation"]["valid"], plan["validation"]["errors"])
         self.assertLessEqual(max(item["end_week"] for item in plan["schedule"]), 4)
 
+    def test_schedule_overrun_says_whose_queue_ends_when(self):
+        plan = create_plan({**SAMPLE, "project": {**SAMPLE["project"], "duration_weeks": 1}})
+        overrun = next(error for error in plan["validation"]["errors"] if "개발 기간을 초과" in error)
+        self.assertRegex(overrun, r"가장 늦게 끝나는 (민수|지수): [0-9.]+주 / 기간 1주")
+
     def test_refinement_can_avoid_named_assignment(self):
         result = refine_plan({"input": SAMPLE, "request": "민수는 Enemy AI를 맡지 않게 해줘"})
         task = next(task for task in result["tasks"] if task["name"] == "Enemy AI")
