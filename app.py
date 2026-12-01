@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, urlparse
 from gameweaver import create_plan, refine_plan
 from gameweaver.config import load_env
 from gameweaver.ai import AIError, PlanningAgent
+from gameweaver.assist import draft, research
 from gameweaver.auth import RateLimiter, csrf_token
 from gameweaver.intake import intake_turn
 from gameweaver.observability import event, request_id
@@ -28,6 +29,8 @@ AUTH_LIMITER = RateLimiter()
 IP_AUTH_LIMITER = RateLimiter(limit=20)
 # Each intake turn is one paid model call; 40 turns per user per 10 minutes.
 INTAKE_LIMITER = RateLimiter(limit=40, window_seconds=600)
+# Research and drafts are heavier calls (web search, long text); 20 per user per 10 minutes.
+ASSIST_LIMITER = RateLimiter(limit=20, window_seconds=600)
 LOGGER = logging.getLogger("gameweaver")
 if not LOGGER.handlers:
     handler = logging.StreamHandler()
@@ -113,6 +116,11 @@ class Handler(SimpleHTTPRequestHandler):
         secure = "; Secure" if os.getenv("APP_ENV") == "production" else ""
         return f"gameweaver_csrf={token or ''}; SameSite=Lax; Path=/; Max-Age={'0' if clear else '2592000'}{secure}"
 
+    def _log_ai(self, kind, user, agent):
+        trace = agent.last_trace or {}
+        LOGGER.info(event("ai_call", request_id=self._trace_id(), kind=kind, user_id=user["id"],
+                          input_tokens=trace.get("input_tokens", 0), output_tokens=trace.get("output_tokens", 0)))
+
     def _require_user(self):
         user = self._user()
         if not user:
@@ -133,6 +141,13 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if path == "/api/projects":
             return self._json(200, {"projects": REPOSITORY.list(user_id=user["id"])})
+        if path == "/api/export":
+            # Everything the user can see, as one JSON file: plans with input/result, progress, retrospectives, document list.
+            plans = [{**REPOSITORY.get(item["id"], user["id"]), "feedback": REPOSITORY.feedback(item["id"], user["id"])}
+                     for item in REPOSITORY.list(limit=1000, user_id=user["id"])]
+            documents = {key: REPOSITORY.list_documents(key, user["id"]) for key in sorted({plan["project_key"] for plan in plans})}
+            return self._json(200, {"exported_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "user": {"email": user["email"]},
+                                    "plans": plans, "documents": documents})
         if path == "/api/calibrations":
             return self._json(200, {"calibrations": REPOSITORY.calibrations(user_id=user["id"])})
         if path == "/api/documents":
@@ -222,6 +237,36 @@ class Handler(SimpleHTTPRequestHandler):
                     return self._json(200, intake_turn(payload, agent))
                 except AIError as exc:
                     return self._json(502, {"error": str(exc)})
+                finally:
+                    self._log_ai("intake", user, agent)
+            path = urlparse(self.path).path
+            if path.startswith("/api/plans/") and path.endswith(("/research", "/draft")):
+                plan = REPOSITORY.get(_scope_plan_id(path), user["id"])
+                if not plan:
+                    return self._json(404, {"error": "저장된 계획을 찾을 수 없습니다."})
+                if not REPOSITORY.can_edit(plan["project_key"], user["id"]):
+                    return self._json(403, {"error": "보기 전용 멤버는 AI 도움을 쓸 수 없어요."})
+                agent = PlanningAgent.from_env()
+                if not agent:
+                    return self._json(503, {"error": "AI 키가 없어 이 기능을 쓸 수 없어요."})
+                if not ASSIST_LIMITER.allow(user["id"]):
+                    return self._json(429, {"error": "AI 요청이 너무 많아요. 잠시 후 다시 시도해 주세요."})
+                try:
+                    if path.endswith("/draft"):
+                        kind = payload.get("kind")
+                        result = draft(kind, plan, REPOSITORY.feedback(plan["id"], user["id"]) if kind == "retrospective" else None, agent)
+                    else:
+                        known = {item["source_url"] for item in REPOSITORY.list_documents(plan["project_key"], user["id"])}
+                        items = [item for item in research(plan["input"]["project"], agent) if item["url"] not in known]
+                        for item in items:
+                            REPOSITORY.save_document({"project_key": plan["project_key"], "document_type": "research", "title": item["title"],
+                                                      "source_url": item["url"], "content": item["summary"]}, user["id"])
+                        result = {"saved": len(items), "items": items}
+                except AIError as exc:
+                    return self._json(502, {"error": str(exc)})
+                finally:
+                    self._log_ai(path.rsplit("/", 1)[1], user, agent)
+                return self._json(200, result)
             if self.path == "/api/invitations/accept":
                 return self._json(200, {"project_key": REPOSITORY.accept_invitation(payload.get("token"), user["id"])})
             if self.path.startswith("/api/projects/") and self.path.endswith("/invitations"):

@@ -5,6 +5,7 @@ keeps only allowed values in planner input shape so the planner never sees free-
 """
 
 import json
+import re
 
 from .ai import AIError, _output_text
 from .catalog import KNOWLEDGE
@@ -186,6 +187,10 @@ def intake_turn(payload, agent):
     })
     if not isinstance(response, dict) or response.get("status", "completed") != "completed":
         raise AIError("AI 응답이 완료되지 않았습니다.")
+    usage = response.get("usage") if isinstance(response.get("usage"), dict) else {}
+    for key in ("input_tokens", "output_tokens"):  # logged by the server, like plan generation
+        if type(usage.get(key)) is int:
+            agent.last_trace[key] = agent.last_trace.get(key, 0) + usage[key]
     try:
         result = json.loads(response.get("output_text") or _output_text(response.get("output", [])))
         if not (reply := _text(result["reply"], 600)):
@@ -194,7 +199,8 @@ def intake_turn(payload, agent):
         raise AIError("AI 응답 형식을 해석할 수 없습니다.") from None
     draft = clean_draft(result)
     gaps = missing(draft)
-    assumed = [key for key in _assumed(result.get("assumed")) if key not in gaps]
+    assumed = [key for key in _harnessed_assumed(_assumed(payload.get("assumed")), _assumed(result.get("assumed")), current, draft,
+                                                 messages[-1]["content"]) if key not in gaps]
     # Code, not the model, decides the end: nothing missing or assumed, a summary was shown, and the user approved it.
     review_ready = not gaps and not assumed
     return {"reply": reply, "quick_replies": _texts(result.get("quick_replies"), 40, 4), "draft": draft,
@@ -205,3 +211,38 @@ def intake_turn(payload, agent):
 
 def _assumed(values):
     return [key for key in CONFIRM_FIELDS if isinstance(values, list) and key in values]
+
+
+APPROVAL = re.compile(r"^\s*(응|네|넵|예|ㅇㅇ|ㅇㅋ|오케이|ok|좋아|그래|맞아|확정|그걸로|그렇게)", re.IGNORECASE)
+ALIASES = {"Unity": ["unity", "유니티"], "Unreal Engine": ["unreal", "언리얼"], "Godot": ["godot", "고도"],
+           "Roguelike": ["roguelike", "로그라이크", "로그라이트"], "RPG": ["rpg", "알피지"], "Puzzle": ["puzzle", "퍼즐"],
+           "Platformer": ["platformer", "플랫포머"], "Visual Novel": ["visual novel", "비주얼 노벨", "비주얼노벨"],
+           "Simulation": ["simulation", "시뮬레이션"], "Action": ["action", "액션"]}
+MONTHS = {"한 달": 4, "한달": 4, "두 달": 8, "두달": 8, "세 달": 12, "석 달": 12}
+# Fields whose value can be checked against the user's own words; members and features are free text the model rewrites.
+CHECKABLE = ["genre", "duration_weeks", "goal", "engine", "dimension"]
+
+
+def _backed(key, draft, text):
+    """shortcut: keyword match on the latest user message; a parser of Korean answers would catch paraphrases."""
+    text = text.casefold()
+    if APPROVAL.match(text):
+        return True
+    project = draft["project"]
+    if key == "members":
+        return any(member["name"].casefold() in text for member in draft["members"])
+    if key == "mandatory_features":
+        return any(feature.casefold() in text for feature in project["mandatory_features"])
+    value = project.get(key)
+    if value is None:
+        return False
+    if key == "duration_weeks":
+        return bool(re.search(rf"(?<!\d){value}\s*주", text)) or any(MONTHS[word] == value for word in MONTHS if word in text)
+    return any(word.casefold() in text for word in ALIASES.get(value, [str(value)]))
+
+
+def _harnessed_assumed(previous, model_assumed, before, draft, latest):
+    """The model may only drop or skip `assumed` when the user's latest message states or approves the value."""
+    kept = [key for key in previous if key not in model_assumed and not _backed(key, draft, latest)]
+    guessed = [key for key in CHECKABLE if not before["project"].get(key) and draft["project"].get(key) and not _backed(key, draft, latest)]
+    return [key for key in CONFIRM_FIELDS if key in model_assumed or key in kept or key in guessed]

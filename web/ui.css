@@ -483,6 +483,15 @@ details[open] > summary::after { transform: translateY(-25%) rotate(-135deg); }
 .bar { height: 6px; background: var(--raised); border-radius: 3px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--thread, var(--text-2)); border-radius: 3px; }
 
+/* AI assist buttons sit in panel titles; the accent marks them as AI actions */
+.panel-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.panel-actions > span { color: var(--text-3); font-size: 12px; }
+.ai-button { height: 36px; padding: 0 14px; color: var(--accent); background: none; border: 1px solid var(--line-strong); border-radius: 6px; font-size: 13px; font-weight: 500; transition: background-color .15s var(--ease); }
+.ai-button:hover:not(:disabled) { background: var(--raised); }
+.assist-status { min-height: 20px; margin: -8px 0 12px; color: var(--text-2); font-size: 13px; }
+.document-item a { color: var(--accent); }
+#export-data { white-space: nowrap; }
+
 /* People: who does what, the first thing on the schedule view */
 .people { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .person-card { padding: 16px; background: var(--raised); border: 1px solid var(--line); border-top: 3px solid var(--thread, var(--line-strong)); border-radius: 8px; }
@@ -621,6 +630,7 @@ footer span { color: var(--text-3); font: 400 12px var(--mono); }
   #workspace { padding: 16px 16px 64px; }
   .topbar { padding: 0 16px; }
   .account > span:not(.status) { display: none; }
+  #export-data { display: none; }
   .form-panel, .view > .panel, .result-grid > .panel { padding: 16px; }
   .manual-entry > summary small { display: none; }
 }

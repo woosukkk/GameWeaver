@@ -220,7 +220,7 @@ class ProjectRepository:
         source_url = str(data.get("source_url", "")).strip()
         if not self.can_edit(project_key, user_id):
             raise ValueError("문서를 추가할 수 있는 프로젝트가 아닙니다.")
-        if kind not in ("gdd", "playtest") or not title or not content:
+        if kind not in ("gdd", "playtest", "research") or not title or not content:
             raise ValueError("문서 유형, 제목과 내용이 필요합니다.")
         if len(title) > 255 or len(content) > 100_000 or len(source_url) > 1000:
             raise ValueError("문서 크기가 허용 범위를 초과했습니다.")

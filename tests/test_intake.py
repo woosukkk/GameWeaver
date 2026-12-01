@@ -29,7 +29,7 @@ class FakeAgent:
         self.result, self.status, self.bodies = result, status, []
 
     def start_run(self):
-        pass
+        self.last_trace = {}
 
     def _request(self, body):
         self.bodies.append(body)
@@ -76,17 +76,28 @@ class IntakeTests(unittest.TestCase):
 
     def test_done_needs_confirmed_values_a_shown_summary_and_user_approval(self):
         reply = {"reply": "요약이에요. 이대로 계획을 만들까요?", "quick_replies": ["좋아요"], "assumed": [], "user_confirmed": True, **COMPLETE}
-        first, _ = turn(reply)
+        stated = [{"role": "user", "content": "Unity 2D 로그라이크를 4주 MVP로, 민수랑 지수가 만들어요"}]
+        first, _ = turn(reply, messages=stated)
         self.assertEqual((False, True), (first["done"], first["review_asked"]), "complete draft → summary step first")
-        result, agent = turn(reply, review_asked=True, assumed=["engine"])
+        approved = [*stated, {"role": "assistant", "content": reply["reply"]}, {"role": "user", "content": "좋아요"}]
+        result, agent = turn(reply, messages=approved, review_asked=True, assumed=["engine"])
         self.assertTrue(result["done"])
         self.assertEqual({"Programming": 4}, result["draft"]["members"][0]["skills"])
         self.assertIn("게임 엔진", agent.bodies[0]["input"][-1]["content"], "previously assumed fields are sent as TO_CONFIRM")
-        guessed, _ = turn({**reply, "assumed": ["engine", "bogus"]}, review_asked=True)
+        guessed, _ = turn({**reply, "assumed": ["engine", "bogus"]}, messages=stated, review_asked=True)
         self.assertFalse(guessed["done"], "a value the model chose itself must be confirmed first")
         self.assertEqual((["engine"], ["확인: 게임 엔진"], False), (guessed["assumed"], guessed["missing"], guessed["review_asked"]))
         declined, _ = turn({**reply, "user_confirmed": False}, review_asked=True)
         self.assertFalse(declined["done"])
+
+    def test_code_keeps_guesses_unconfirmed_until_the_user_says_them(self):
+        reply = {"reply": "다음 질문", "quick_replies": [], "assumed": [], "user_confirmed": False, **COMPLETE}
+        unsaid, _ = turn(reply, messages=[{"role": "user", "content": "민수랑 지수가 보스전 있는 로그라이크 만들어요"}])
+        self.assertEqual(["duration_weeks", "goal", "engine", "dimension"], unsaid["assumed"], "values the user never said stay to confirm")
+        dropped, _ = turn(reply, messages=[{"role": "user", "content": "Unity 2D, MVP예요"}], draft=COMPLETE, assumed=["duration_weeks", "engine"])
+        self.assertEqual(["duration_weeks"], dropped["assumed"], "engine was said; the model silently dropping duration is undone")
+        month, _ = turn(reply, messages=[{"role": "user", "content": "한 달 동안 할 거야"}], draft=COMPLETE, assumed=["duration_weeks"])
+        self.assertEqual([], month["assumed"], "'한 달' backs 4 weeks")
 
     def test_bad_conversations_are_rejected_before_any_model_call(self):
         agent = FakeAgent({})
