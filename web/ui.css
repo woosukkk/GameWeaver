@@ -539,6 +539,31 @@ details[open] > summary::after { transform: translateY(-25%) rotate(-135deg); }
 .retro-more { margin-bottom: 16px; }
 .retrospective-panel textarea { min-height: 80px; }
 
+/* Conversational intake */
+.intake { padding: 24px; margin-bottom: 16px; }
+.intake .panel-title h2 { font-size: 20px; }
+.intake-log { display: flex; flex-direction: column; gap: 8px; max-height: 360px; margin: 0 0 12px; padding: 0; overflow-y: auto; list-style: none; }
+.intake-log li { max-width: 80%; padding: 10px 14px; border-radius: 8px; line-height: 1.6; white-space: pre-wrap; }
+.intake-log .assistant { align-self: flex-start; color: var(--text); background: var(--raised); border: 1px solid var(--line); }
+.intake-log .user { align-self: flex-end; color: #fff; background: var(--accent-fill); }
+.intake-log .system { align-self: stretch; max-width: none; color: var(--negative); background: none; border: 1px dashed var(--line-strong); font-size: 13px; }
+.intake-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.intake-quick:empty { display: none; }
+.intake-quick button { min-height: 36px; padding: 0 14px; color: var(--accent); background: none; border: 1px solid var(--line-strong); border-radius: 18px; font-size: 13px; transition: background-color .15s var(--ease); }
+.intake-quick button:hover { background: var(--raised); }
+.intake-row { display: flex; gap: 8px; }
+.intake-row input { margin: 0; }
+.intake-row button { flex: none; padding: 0 18px; color: #fff; background: var(--accent-fill); border: 0; border-radius: 8px; font-weight: 500; }
+.intake-row button:hover:not(:disabled) { background: var(--accent-fill-hover); }
+.intake-done { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 14px 16px; background: var(--raised); border: 1px solid var(--accent-fill); border-radius: 8px; box-shadow: var(--glow); }
+.intake-done p { color: var(--text); font-weight: 500; }
+#intake-plan { height: 40px; padding: 0 18px; color: #fff; background: var(--accent-fill); border: 0; border-radius: 6px; font-weight: 500; }
+#intake-plan:hover { background: var(--accent-fill-hover); }
+.manual-entry { margin-bottom: 8px; }
+.manual-body { padding: 16px 16px 0; border-top: 1px solid var(--line); }
+/* With the chat on, the form's own submit shows only when the manual form is opened. */
+#intake:not([hidden]) + #planner-form > .manual-entry:not([open]) + .primary { display: none; }
+
 /* Footer */
 footer { display: flex; justify-content: space-between; padding: 24px max(24px, calc((100% - 1440px) / 2 + 32px)); color: var(--text-2); border-top: 1px solid var(--line); font-size: 13px; }
 footer span { color: var(--text-3); font: 400 12px var(--mono); }
@@ -578,12 +603,16 @@ footer span { color: var(--text-3); font: 400 12px var(--mono); }
   .outcome-fields { grid-template-columns: 1fr 1fr; }
   .result-actions { justify-content: stretch; }
   .result-actions button { flex: 1 1 auto; }
+  .intake { padding: 16px; }
+  .intake-log li { max-width: 92%; }
+  .intake-quick button, .intake-row button { min-height: 44px; }
 }
 @media (max-width: 560px) {
   #workspace { padding: 16px 16px 64px; }
   .topbar { padding: 0 16px; }
   .account > span:not(.status) { display: none; }
   .form-panel, .view > .panel, .result-grid > .panel { padding: 16px; }
+  .manual-entry > summary small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

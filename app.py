@@ -12,7 +12,9 @@ from urllib.parse import parse_qs, urlparse
 
 from gameweaver import create_plan, refine_plan
 from gameweaver.config import load_env
+from gameweaver.ai import AIError, PlanningAgent
 from gameweaver.auth import RateLimiter, csrf_token
+from gameweaver.intake import intake_turn
 from gameweaver.observability import event, request_id
 from gameweaver.repository import ProjectRepository
 from gameweaver.scope import apply_scope, preview_scope
@@ -23,6 +25,8 @@ REPOSITORY = ProjectRepository()
 AUTH_LIMITER = RateLimiter()
 # ponytail: process-local limiter; move counters to a shared store when multiple workers are deployed.
 IP_AUTH_LIMITER = RateLimiter(limit=20)
+# Each intake turn is one paid model call; 40 turns per user per 10 minutes.
+INTAKE_LIMITER = RateLimiter(limit=40, window_seconds=600)
 LOGGER = logging.getLogger("gameweaver")
 if not LOGGER.handlers:
     handler = logging.StreamHandler()
@@ -197,6 +201,16 @@ class Handler(SimpleHTTPRequestHandler):
                 result = create_plan(payload, effort_factors=effort_factors(payload, user["id"]), similar_cases=REPOSITORY.similar_cases(payload["project"], user_id=user["id"]), knowledge_documents=REPOSITORY.search_documents(payload["project"], user_id=user["id"]))
                 result.update(REPOSITORY.save(payload, result, user_id=user["id"]))
                 return self._json(200, result)
+            if self.path == "/api/intake":
+                agent = PlanningAgent.from_env()
+                if not agent:
+                    return self._json(503, {"error": "AI 키가 없어 대화 입력을 쓸 수 없어요. 아래 직접 입력을 이용해 주세요."})
+                if not INTAKE_LIMITER.allow(user["id"]):
+                    return self._json(429, {"error": "대화 요청이 너무 많아요. 잠시 후 다시 시도하거나 직접 입력을 이용해 주세요."})
+                try:
+                    return self._json(200, intake_turn(payload, agent))
+                except AIError as exc:
+                    return self._json(502, {"error": str(exc)})
             if self.path == "/api/invitations/accept":
                 return self._json(200, {"project_key": REPOSITORY.accept_invitation(payload.get("token"), user["id"])})
             if self.path.startswith("/api/projects/") and self.path.endswith("/invitations"):

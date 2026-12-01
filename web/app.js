@@ -41,8 +41,9 @@ function fillForm(data) {
   const fields={name:project.name,genre:project.genre,engine:project.engine,dimension:project.dimension,platform:project.platform,duration:project.duration_weeks,deadline:project.deadline,goal:project.goal,contentScale:project.content_scale,references:project.reference_games,features:project.mandatory_features,excluded:project.excluded_features,completed:project.completed_features,assets:project.available_assets,constraints:project.constraints,description:project.description};
   Object.entries(fields).forEach(([name,value])=>{const field=form.elements.namedItem(name);if(field)field.value=Array.isArray(value)?value.join(', '):(value??'')});
   form.elements.namedItem('useAi').checked=project.use_ai!==false;
+  if(!data.members?.length)return; // a partial intake draft keeps the cards already on screen
   membersEl.replaceChildren();
-  (data.members||[]).forEach(member=>memberCard({name:member.name,skills:Object.entries(member.skills||{}).map(([name,level])=>`${name}:${level}`).join(', '),hours:member.available_hours_per_week,preferred:(member.preferred_roles||[]).join(', '),avoid:(member.avoid_roles||[]).join(', '),learning:(member.learning_interests||[]).join(', '),experience:member.experience,projects:(member.related_projects||[]).join(', ')}));
+  data.members.forEach(member=>memberCard({name:member.name,skills:Object.entries(member.skills||{}).map(([name,level])=>`${name}:${level}`).join(', '),hours:member.available_hours_per_week,preferred:(member.preferred_roles||[]).join(', '),avoid:(member.avoid_roles||[]).join(', '),learning:(member.learning_interests||[]).join(', '),experience:member.experience,projects:(member.related_projects||[]).join(', ')}));
 }
 
 async function request(path,payload,method) {
@@ -215,7 +216,7 @@ async function loadSaved() {
 }
 
 function showUser(user){authEl.hidden=true;workspaceEl.hidden=false;document.querySelector('#user-email').textContent=user.email;document.querySelector('#logout').hidden=false;document.querySelector('#accept-invite').hidden=false;loadSaved();showView(location.hash.slice(1))}
-async function initialize(){const health=await request('/api/health');document.querySelector('#server-status').innerHTML=`<i></i> ${health.ai_configured?'AI 연결됨':'AI 없이 동작'}`;try{showUser((await request('/api/auth/me')).user)}catch(_){authEl.hidden=false}}
+async function initialize(){const health=await request('/api/health');document.querySelector('#server-status').innerHTML=`<i></i> ${health.ai_configured?'AI 연결됨':'AI 없이 동작'}`;document.querySelector('#intake').hidden=!health.ai_configured;document.querySelector('.manual-entry').open=!health.ai_configured;try{showUser((await request('/api/auth/me')).user)}catch(_){authEl.hidden=false}}
 async function authenticate(path){const error=document.querySelector('#auth-error');error.textContent='';try{showUser((await request(path,{email:document.querySelector('#auth-email').value,password:document.querySelector('#auth-password').value})).user)}catch(exc){error.textContent=exc.message}}
 document.querySelector('#auth-form').onsubmit=event=>{event.preventDefault();authenticate('/api/auth/login')};
 document.querySelector('#register').onclick=()=>authenticate('/api/auth/register');
@@ -266,4 +267,25 @@ async function recordProgress(event){
   }
   clearTimeout(outcomeTimer);outcomeTimer=setTimeout(saveOutcomes,400);
 }
+
+// Conversational intake: the browser keeps the conversation, the server asks the next question and returns a validated draft.
+let intakeMessages=[],intakeDraft=null;
+function intakeBubble(role,text){const item=document.createElement('li');item.className=role;item.textContent=text;const log=document.querySelector('#intake-log');log.append(item);log.scrollTop=log.scrollHeight}
+function intakeSummary({project,members}){return [project.name,project.genre,`${project.engine} ${project.dimension}`,`${project.duration_weeks}주 ${project.goal}`,`팀 ${members.length}명`].join(' · ')}
+async function sendIntake(text){
+  text=text.trim();const input=document.querySelector('#intake-input'),send=document.querySelector('#intake-form button'),quick=document.querySelector('#intake-quick');
+  if(!text||send.disabled)return;
+  intakeBubble('user',text);intakeMessages.push({role:'user',content:text});input.value='';input.disabled=send.disabled=true;quick.replaceChildren();
+  try{
+    const turn=await request('/api/intake',{messages:intakeMessages,draft:intakeDraft});
+    intakeMessages.push({role:'assistant',content:turn.reply});intakeBubble('assistant',turn.reply);intakeDraft=turn.draft;fillForm(turn.draft);
+    quick.replaceChildren(...turn.quick_replies.map(label=>{const button=document.createElement('button');button.type='button';button.textContent=label;return button}));
+    document.querySelector('#intake-missing').textContent=turn.done?'준비 완료':`남은 항목 ${turn.missing.length}개`;
+    document.querySelector('#intake-done').hidden=!turn.done;if(turn.done)document.querySelector('#intake-summary').textContent=intakeSummary(turn.draft);
+  }catch(error){intakeMessages.pop();intakeBubble('system',`${error.message} 다시 보내거나 아래 직접 입력으로 이어갈 수 있어요.`)}
+  finally{input.disabled=send.disabled=false;input.focus()}
+}
+document.querySelector('#intake-form').onsubmit=event=>{event.preventDefault();sendIntake(document.querySelector('#intake-input').value)};
+document.querySelector('#intake-quick').onclick=event=>{if(event.target.matches('button'))sendIntake(event.target.textContent)};
+document.querySelector('#intake-plan').onclick=()=>{if(!form.checkValidity()){document.querySelector('.manual-entry').open=true;form.reportValidity();return}form.requestSubmit()};
 initialize().catch(error=>showError(error.message));

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="게임 프로젝트의 태스크와 팀 역할을 설계하는 Dynamic Harness">
-  <title>GameWeaver — 게임 개발팀 실행 계획</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap"><link rel="stylesheet" href="/ui.css?v=19">
+  <title>GameWeaver — 게임 개발팀 실행 계획</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap"><link rel="stylesheet" href="/ui.css?v=20">
 </head>
 <body>
   <header class="topbar"><a class="brand" href="/" aria-label="GameWeaver 홈"><span class="mark">GW</span> GameWeaver</a><div class="account"><span class="status" id="server-status"><i></i> 연결 확인 중</span><span id="user-email"></span><button id="accept-invite" type="button" hidden>초대 수락</button><button id="logout" type="button" hidden>로그아웃</button></div></header>
@@ -22,7 +22,15 @@
     <section class="view" data-view="design" aria-label="프로젝트 설계">
     <section class="hero"><p class="eyebrow">2~6명 게임 개발팀을 위한 실행 계획</p><h1>게임 개발에서 <em>무엇을, 누가, 언제 만들지</em> 정리합니다.</h1><p>장르·엔진·개발 기간과 팀원 정보를 입력하면 게임 제작에 필요한 업무를 나누고, 담당자와 실행 순서를 추천합니다.</p><p class="hero-flow"><span>게임 프로젝트 입력</span><i aria-hidden="true">→</i><span>개발 업무 분해</span><i aria-hidden="true">→</i><span>담당자·일정 추천</span></p></section>
     <section class="saved" id="saved" hidden><div class="section-head"><span>↻</span><div><h2>최근 계획</h2><p>저장된 계획을 다시 열 수 있습니다.</p></div></div><div id="saved-list" class="saved-list"></div></section>
+    <section id="intake" class="panel intake" aria-labelledby="intake-title">
+      <div class="panel-title"><div><p class="eyebrow">AI와 대화로 입력</p><h2 id="intake-title">어떤 게임을 만들고 싶어요?</h2></div><span id="intake-missing">필요한 것만 물어볼게요</span></div>
+      <ol id="intake-log" class="intake-log" aria-live="polite"><li class="assistant">장르, 기간, 팀 이야기를 편하게 적어 주세요. 빠진 건 제가 하나씩 물어볼게요.</li></ol>
+      <div id="intake-quick" class="intake-quick"><button type="button">친구 셋이랑 4주 동안 로그라이크</button><button type="button">둘이서 공모전용 퍼즐 게임</button></div>
+      <form id="intake-form" class="intake-row"><input id="intake-input" maxlength="1000" autocomplete="off" aria-label="AI에게 보낼 메시지" placeholder="예: 친구 셋이랑 한 달 동안 보스전 있는 로그라이크 만들고 싶어"><button type="submit">보내기</button></form>
+      <div id="intake-done" class="intake-done" hidden><p id="intake-summary"></p><button id="intake-plan" type="button">이대로 계획 만들기 <b aria-hidden="true">→</b></button></div>
+    </section>
     <form id="planner-form">
+      <details class="advanced-fields manual-entry"><summary><span>직접 입력·확인</span><small>대화로 채운 값이 여기에 들어가요. 바로 고칠 수도 있어요.</small></summary><div class="manual-body">
       <section class="panel form-panel">
         <div class="section-head"><span>01</span><div><h2>프로젝트 정의</h2><p>핵심 정보만 입력하면 나머지는 GameWeaver가 구성합니다.</p></div></div>
         <p class="input-guide"><b>먼저 이것만 알려주세요.</b><span>프로젝트의 방향을 결정하는 6가지 항목입니다.</span></p>
@@ -56,6 +64,7 @@
         </details>
       </section>
       <section class="panel form-panel"><div class="section-head"><span>02</span><div><h2>팀 구성</h2><p>이름, 핵심 기술, 가용 시간만 먼저 입력하세요.</p></div><button class="ghost" type="button" id="add-member">+ 팀원 추가</button></div><div id="members"></div></section>
+      </div></details>
       <button class="primary" type="submit"><span>플랜 생성하기</span><b>→</b></button><p class="error" id="error" role="alert"></p>
     </form>
     <aside class="planning-progress" aria-live="polite" aria-label="계획 생성 진행 상태">
@@ -95,5 +104,5 @@
     </section>
     </div>
   </main>
-  <footer>GameWeaver <span>게임 개발팀 업무 분배와 일정</span></footer><script src="/app.js?v=12"></script>
+  <footer>GameWeaver <span>게임 개발팀 업무 분배와 일정</span></footer><script src="/app.js?v=13"></script>
 </body></html>

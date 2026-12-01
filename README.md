@@ -299,6 +299,8 @@ python scripts/build_knowledge_index.py --download-model
 
 단일 Planning Agent가 등록된 `search_knowledge`, `validate_plan`, `preview_assignment`만 호출합니다. 검색은 공개 근거만 추가하고 나머지 도구는 기존 배정·일정·검증 함수를 실행합니다. 도구는 저장·확정을 수행하지 않습니다. 재검증을 포함해 모델 호출 최대 3회, 도구 호출 최대 6회이며 동일 도구·입력 반복과 중복 호출 ID를 차단합니다. API 요청에는 남은 시간 제한을 적용하고 각 모델·도구 실행 전후에 60초 예산을 확인합니다. 초기 검색과 동기 CPU 연산을 강제로 취소하는 시간 제한은 아닙니다. `ai.tool_trace`에는 도구명·상태·호출 수·토큰 수만 남깁니다.
 
+대화형 입력(`gameweaver/intake.py`): 프로젝트 설계 화면에서 AI가 빠진 항목만 한 번에 하나씩 묻고(장르 → 팀원 → 기간 → 목표 → 엔진 → 2D/3D → 필수 기능 → 핵심 루프 → 이름), 답을 계획 입력 형식의 초안으로 돌려줍니다. 모델 응답은 strict JSON Schema로 받고 `clean_draft`가 장르·엔진·기간·숙련도 같은 값을 허용 목록과 범위로 다시 걸러, 계획 생성에는 검증된 값만 넘어갑니다. 빠진 항목과 완료 여부는 코드가 계산하며 모델의 `done`만으로 끝나지 않습니다. 대화는 브라우저에만 있고 서버·OpenAI 어디에도 저장하지 않습니다(`store: false`). 대화는 메시지 24개·메시지당 1,000자, 사용자당 10분에 40턴으로 제한합니다. AI 키가 없으면 대화창을 숨기고 기존 입력 폼을 펼칩니다.
+
 각 업무는 `deliverables`(산출물), `acceptance_criteria`(관찰 가능한 완료 기준), `evidence_source_ids`를 포함하며 화면과 MySQL 결과 JSON에 보존합니다. 규칙 기반 업무는 `knowledge/common/task-contracts.json`의 40개 템플릿을 사용합니다. 템플릿이 없는 기능은 검토가 필요한 초안으로 표시합니다. AI의 잘못된 필드와 검색 범위 밖 근거 ID는 검증 오류로 처리하고, 예전 저장 결과는 그대로 열 수 있습니다. 최종 배정·의존성·가용 시간 검사는 코드가 수행하며 완료 기준의 실제 충족 여부는 팀이 확인합니다.
 
 ### 일정 초과 시 MVP 범위 축소
@@ -320,6 +322,7 @@ python scripts/build_knowledge_index.py --download-model
 인증
 
 - `GET /api/health`: 상태와 AI 키 설정 여부 확인
+- `POST /api/intake`: 대화형 프로젝트 입력 한 턴. 요청 `{messages:[{role,content}], draft}` → 응답 `{reply, quick_replies, draft, missing, done}`
 - `POST /api/auth/register`, `POST /api/auth/login`: 회원가입·로그인 (`email`, `password`)
 - `POST /api/auth/logout`: 로그아웃
 - `GET /api/auth/me`: 현재 사용자 조회
