@@ -14,7 +14,7 @@ class WebUITests(unittest.TestCase):
         css = (ROOT / "web" / "ui.css").read_text(encoding="utf-8")
         js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
 
-        self.assertIn('href="/ui.css?v=17"', html)
+        self.assertIn('href="/ui.css?v=18"', html)
         self.assertIn('게임 개발에서 <em>무엇을, 누가, 언제 만들지</em>', html)
         self.assertIn('게임 프로젝트 입력', html)
         self.assertIn('개발 업무 분해', html)
