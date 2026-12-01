@@ -184,7 +184,7 @@ function render(data) {
   const cases=data.case_references||[],casePanel=document.querySelector('#case-panel');casePanel.hidden=!cases.length;document.querySelector('#case-references').innerHTML=cases.map(item=>`<article><b>${escapeHtml(item.project_name)}</b><p>${escapeHtml(item.summary)}</p><small>Plan #${item.plan_id}</small></article>`).join('');
   const evidence=data.knowledge_references||[];document.querySelector('#knowledge-panel').hidden=!evidence.length;document.querySelector('#knowledge-references').innerHTML=evidence.map(item=>{const citation=String(item.citation||'');const source=citation.startsWith('https://')?`<a href="${escapeHtml(citation)}" target="_blank" rel="noopener">출처 보기</a>`:citation.startsWith('gameweaver://documents/')?'내 프로젝트 문서':'GameWeaver 도메인 지식';return `<article><b>${escapeHtml(item.title||item.source_id)}</b><p>${escapeHtml(item.excerpt||item.lesson||'')}</p><small>${escapeHtml(item.topic||item.document_type||'knowledge')} · ${source}</small></article>`}).join('');
   currentPlan=data;
-  results.hidden=false;results.scrollIntoView({behavior:'smooth'});
+  results.hidden=false;showView('plan');results.classList.add('entering');
   loadFeedback(currentPlanId);
   loadMembers(currentProjectKey);
   loadDocuments(currentProjectKey);
@@ -212,7 +212,7 @@ async function loadSaved() {
   } catch (_) {}
 }
 
-function showUser(user){authEl.hidden=true;workspaceEl.hidden=false;document.querySelector('#user-email').textContent=user.email;document.querySelector('#logout').hidden=false;document.querySelector('#accept-invite').hidden=false;loadSaved()}
+function showUser(user){authEl.hidden=true;workspaceEl.hidden=false;document.querySelector('#user-email').textContent=user.email;document.querySelector('#logout').hidden=false;document.querySelector('#accept-invite').hidden=false;loadSaved();showView(location.hash.slice(1))}
 async function initialize(){const health=await request('/api/health');document.querySelector('#server-status').innerHTML=`<i></i> ${health.ai_configured?'AI 연결됨':'AI 없이 동작'}`;try{showUser((await request('/api/auth/me')).user)}catch(_){authEl.hidden=false}}
 async function authenticate(path){const error=document.querySelector('#auth-error');error.textContent='';try{showUser((await request(path,{email:document.querySelector('#auth-email').value,password:document.querySelector('#auth-password').value})).user)}catch(exc){error.textContent=exc.message}}
 document.querySelector('#auth-form').onsubmit=event=>{event.preventDefault();authenticate('/api/auth/login')};
@@ -221,7 +221,7 @@ document.querySelector('#logout').onclick=async()=>{await request('/api/auth/log
 document.querySelector('#accept-invite').onclick=async()=>{const token=prompt('받은 초대 토큰을 입력하세요.');if(!token)return;try{await request('/api/invitations/accept',{token});loadSaved()}catch(error){showError(error.message)}};
 async function busy(button,action){button.disabled=true;document.body.classList.add('loading');try{await action()}finally{button.disabled=false;document.body.classList.remove('loading')}}
 document.querySelector('#confirm-plan').onclick=async event=>busy(event.currentTarget,async()=>{if(!currentPlanId)return;await request(`/api/plans/${currentPlanId}/confirm`,{});event.currentTarget.textContent='확정됨';if(currentPlan)currentPlan.status='confirmed';['#save-outcomes','#save-retrospective'].forEach(id=>{document.querySelector(id).disabled=false});document.querySelector('#outcome-status').textContent='';loadSaved()});
-document.querySelector('#delete-project').onclick=async()=>{if(!currentProjectKey||!confirm('이 프로젝트의 모든 계획 버전을 삭제할까요?'))return;await request(`/api/projects/${currentProjectKey}`,null,'DELETE');document.querySelector('#results').hidden=true;loadSaved()};
+document.querySelector('#delete-project').onclick=async()=>{if(!currentProjectKey||!confirm('이 프로젝트의 모든 계획 버전을 삭제할까요?'))return;await request(`/api/projects/${currentProjectKey}`,null,'DELETE');document.querySelector('#results').hidden=true;showView('design');loadSaved()};
 const exportStatus=message=>{document.querySelector('#invite-result').textContent=message};
 document.querySelector('#copy-markdown').onclick=async()=>{if(!currentPlan)return;try{await navigator.clipboard.writeText(planMarkdown(currentPlan,lastInput));exportStatus('Markdown을 클립보드에 복사했습니다.')}catch(_){exportStatus('클립보드에 접근할 수 없습니다. 파일로 저장해 주세요.')}};
 document.querySelector('#save-markdown').onclick=()=>{if(!currentPlan)return;const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([planMarkdown(currentPlan,lastInput)],{type:'text/markdown;charset=utf-8'}));link.download=`${String(currentPlan.project_analysis?.name||'gameweaver').replace(/[\\/:*?"<>|\s]+/g,'-')}-v${currentPlan.version||1}.md`;link.click();URL.revokeObjectURL(link.href)};
@@ -232,4 +232,18 @@ document.querySelector('#document-form').onsubmit=async event=>{event.preventDef
 function group(title,items){return `<div class="harness-group"><h4>${title}</h4><div class="chips">${items.map(x=>`<span class="chip">${escapeHtml(x)}</span>`).join('')}</div></div>`}
 function statusLabel(status){return {draft:'초안',confirmed:'확정',completed:'완료'}[status]||'초안'}
 function escapeHtml(value){const el=document.createElement('span');el.textContent=value;return el.innerHTML}
+
+// Views are hash routes (#plan, #schedule …). Plan views stay locked until a plan is rendered.
+const viewNames=['design','plan','schedule','progress','evidence'];
+function showView(requested){
+  const results=document.querySelector('#results'),hasPlan=!results.hidden,name=!hasPlan?'design':viewNames.includes(requested)?requested:'plan';
+  results.classList.remove('entering');
+  workspaceEl.dataset.view=name;
+  document.querySelectorAll('.view').forEach(view=>{view.hidden=view.dataset.view!==name});
+  document.querySelectorAll('.workspace-nav a').forEach(link=>{const view=link.hash.slice(1);link.setAttribute('aria-disabled',String(!hasPlan&&view!=='design'));if(view===name){link.setAttribute('aria-current','page');document.querySelector('#view-label').textContent=link.lastChild.textContent}else link.removeAttribute('aria-current')});
+  if(location.hash!==`#${name}`)history[name===requested?'pushState':'replaceState'](null,'',`#${name}`);
+  window.scrollTo({top:0,behavior:'instant'});
+  document.querySelector('.workspace-nav [aria-current]').scrollIntoView({block:'nearest',inline:'nearest'}); // mobile: nav is a swipe row
+}
+window.addEventListener('hashchange',()=>showView(location.hash.slice(1)));
 initialize().catch(error=>showError(error.message));

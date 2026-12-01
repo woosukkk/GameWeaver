@@ -219,8 +219,10 @@ button:active:not(:disabled) { transform: scale(.98); }
 }
 .workspace-nav > a span { width: 20px; color: var(--text-3); font: 400 12px var(--mono); }
 .workspace-nav > a:hover { color: var(--text); background: var(--card); }
-.workspace-nav > a:first-of-type { color: var(--text); background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); }
-.workspace-nav > a:first-of-type span { color: var(--accent); }
+.workspace-nav > a[aria-current="page"] { color: var(--text); background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); }
+.workspace-nav > a[aria-current="page"] span { color: var(--accent); }
+.workspace-nav > a[aria-disabled="true"] { color: var(--text-3); cursor: default; }
+.workspace-nav > a[aria-disabled="true"]:hover { background: none; }
 .nav-note { margin-top: auto; padding: 12px; color: var(--text-2); background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
 .nav-note b { display: block; margin-bottom: 4px; color: var(--text); font-size: 13px; font-weight: 500; }
 .nav-note small { display: block; font-size: 12px; line-height: 1.5; }
@@ -273,8 +275,7 @@ details > summary::-webkit-details-marker { display: none; }
 }
 .advanced-fields > summary:hover, .member-extra > summary:hover { background: var(--raised); }
 .advanced-fields > summary small { color: var(--text-3); font-weight: 400; }
-.advanced-fields > summary::after, .member-extra > summary::after,
-.result-details > summary::after {
+.advanced-fields > summary::after, .member-extra > summary::after {
   content: '';
   position: absolute;
   right: 18px;
@@ -347,12 +348,15 @@ details[open] > summary::after { transform: translateY(-25%) rotate(-135deg); }
 .saved-list small { display: block; margin-top: 4px; color: var(--text-3); font: 400 12px var(--mono); }
 
 /* Results */
-.results { margin-top: 64px; padding-top: 40px; border-top: 1px solid var(--line); scroll-margin-top: 72px; }
-/* One group entrance when results appear (hidden → shown); re-renders while visible don't replay. */
-.results > * { animation: results-in 300ms var(--ease) both; }
-.results > :nth-child(2) { animation-delay: 50ms; }
-.results > :nth-child(3) { animation-delay: 90ms; }
-.results > :nth-child(n+4) { animation-delay: 120ms; }
+/* Views: one shown at a time (showView in app.js). Tab switches only fade in — no fade-out wait. */
+#workspace[data-view="design"] #results { display: none; }
+.view { animation: view-in 150ms var(--ease) both; }
+@keyframes view-in { from { opacity: 0; } }
+/* A freshly rendered plan gets one group entrance; the next tab switch drops .entering. */
+.results.entering > .result-title, .results.entering .view[data-view="plan"] > * { animation: results-in 300ms var(--ease) both; }
+.results.entering .view[data-view="plan"] > :nth-child(1) { animation-delay: 50ms; }
+.results.entering .view[data-view="plan"] > :nth-child(2) { animation-delay: 90ms; }
+.results.entering .view[data-view="plan"] > :nth-child(n+3) { animation-delay: 120ms; }
 @keyframes results-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes results-fade { from { opacity: 0; } }
 .result-title { margin-bottom: 24px; }
@@ -374,7 +378,7 @@ details[open] > summary::after { transform: translateY(-25%) rotate(-135deg); }
 .panel-title h3 { font-size: 16px; }
 .panel-title .eyebrow { margin-bottom: 4px; }
 .panel-title > span { color: var(--text-3); font-size: 12px; }
-.results > .panel, .result-details-body > .panel, .result-grid > .panel { padding: 24px; margin-bottom: 16px; }
+.view > .panel, .result-grid > .panel { padding: 24px; margin-bottom: 16px; }
 
 .next-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .next-actions article { display: flex; gap: 12px; padding: 16px; background: var(--raised); border-radius: 10px; }
@@ -434,10 +438,6 @@ details[open] > summary::after { transform: translateY(-25%) rotate(-135deg); }
 #confirm-plan:not(:disabled) { color: var(--bg); background: var(--text); border-color: var(--text); }
 #invite-result { margin-bottom: 16px; color: var(--text-2); font: 400 12px var(--mono); overflow-wrap: anywhere; }
 
-.result-details { margin-top: 24px; border-top: 1px solid var(--line); }
-.result-details > summary { position: relative; display: flex; align-items: baseline; gap: 12px; padding: 20px 40px 20px 0; font-size: 16px; font-weight: 500; }
-.result-details > summary::after { right: 8px; }
-.result-details > summary small { color: var(--text-3); font-size: 13px; font-weight: 400; }
 
 .core-loop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .core-loop span { padding: 6px 10px; background: var(--raised); border-radius: 6px; font-size: 13px; }
@@ -524,12 +524,15 @@ footer span { color: var(--text-3); font: 400 12px var(--mono); }
   #workspace { grid-template-columns: 1fr; gap: 24px; padding: 24px 24px 80px; }
   .workspace-nav { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; }
   .workspace-nav > div:first-child { display: none; }
+  .workspace-nav > a { height: 44px; }
   .nav-note { display: none; }
   .result-grid, .refine { grid-template-columns: 1fr; }
   .next-actions { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
   .status, footer span { display: none; }
+  .workspace-nav { flex-wrap: nowrap; padding: 8px; overflow-x: auto; scrollbar-width: none; }
+  .workspace-nav > a { flex: none; }
   .hero h1 { font-size: 32px; }
   .hero-flow { flex-wrap: wrap; }
   .hero-flow i { display: none; }
@@ -556,12 +559,13 @@ footer span { color: var(--text-3); font: 400 12px var(--mono); }
   #workspace { padding: 16px 16px 64px; }
   .topbar { padding: 0 16px; }
   .account > span:not(.status) { display: none; }
-  .form-panel, .results > .panel, .result-details-body > .panel, .result-grid > .panel { padding: 16px; }
+  .form-panel, .view > .panel, .result-grid > .panel { padding: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
   .planning-orb { animation-duration: 2.4s; }
   .planning-progress li { animation: none; opacity: 1; }
-  .results > * { animation-name: results-fade; }
+  .view { animation: none; }
+  .results.entering > .result-title, .results.entering .view[data-view="plan"] > * { animation-name: results-fade; }
 }

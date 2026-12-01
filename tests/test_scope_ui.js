@@ -44,8 +44,8 @@ const report = {
 async function check() {
   const statusElements = new Map();
   const statusContext = {
-    document: {querySelector(selector) { if(!statusElements.has(selector))statusElements.set(selector,{textContent:'',innerHTML:'',hidden:false,disabled:false,scrollIntoView(){}});return statusElements.get(selector); }},
-    group() { return ''; }, escapeHtml(value) { return String(value); }, statusLabel(value) { return String(value); },
+    document: {querySelector(selector) { if(!statusElements.has(selector))statusElements.set(selector,{textContent:'',innerHTML:'',hidden:false,disabled:false,classList:{add(){}}});return statusElements.get(selector); }},
+    showView() {}, group() { return ''; }, escapeHtml(value) { return String(value); }, statusLabel(value) { return String(value); },
     loadFeedback() {}, loadMembers() {}, loadDocuments() {}, loadScopeReduction() {},
   };
   vm.createContext(statusContext);
