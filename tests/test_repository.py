@@ -87,6 +87,39 @@ class FakeConnector:
         return FakeConnection(self)
 
 
+class PoolTests(unittest.TestCase):
+    def test_pooled_connection_is_used_and_a_busy_pool_falls_back_to_a_plain_connection(self):
+        class PoolError(Exception):
+            pass
+        connector = FakeConnector()
+        connector.errors = Mock(PoolError=PoolError)
+        connector.pooling = Mock(MySQLConnectionPool=Mock(return_value=Mock(get_connection=Mock(side_effect=lambda: FakeConnection(connector)))))
+        repository = ProjectRepository({"database": "gameweaver"}, connector)
+        self.assertTrue(connector.pooling.MySQLConnectionPool.call_args.kwargs["pool_reset_session"], "session reset releases GET_LOCK locks")
+        self.assertFalse(hasattr(connector, "config"), "startup used the pool, not a plain connect")
+        repository.pool.get_connection.side_effect = PoolError()
+        with repository._db() as (connection, _):
+            self.assertIsInstance(connection, FakeConnection)
+        self.assertEqual({"database": "gameweaver"}, connector.config, "busy pool → plain connect with the same config")
+
+
+class DeadlockRetryTests(unittest.TestCase):
+    def test_save_retries_a_deadlock_but_not_other_errors(self):
+        class DatabaseError(Exception):
+            def __init__(self, errno):
+                self.errno = errno
+        repository = ProjectRepository.__new__(ProjectRepository)
+        with patch.object(ProjectRepository, "_save", side_effect=[DatabaseError(1213), {"plan_id": 1}]) as inner:
+            self.assertEqual({"plan_id": 1}, repository.save({"project": {}}, {}))
+        self.assertEqual(2, inner.call_count)
+        with patch.object(ProjectRepository, "_save", side_effect=DatabaseError(1062)) as inner, self.assertRaises(DatabaseError):
+            repository.save({"project": {}}, {})
+        self.assertEqual(1, inner.call_count)
+        with patch.object(ProjectRepository, "_save", side_effect=DatabaseError(1213)) as inner, self.assertRaises(DatabaseError):
+            repository.save({"project": {}}, {})
+        self.assertEqual(3, inner.call_count, "gives up after three attempts")
+
+
 class RepositoryLockingTests(unittest.TestCase):
     def setUp(self):
         self.repository = ProjectRepository.__new__(ProjectRepository)

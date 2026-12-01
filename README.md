@@ -293,7 +293,7 @@ python scripts/build_knowledge_index.py --download-model
 
 사용자 GDD·플레이테스트 문서는 기존 MySQL FULLTEXT 검색과 소유자 범위를 유지하며 공개 벡터 인덱스에 넣지 않습니다. `--index-dir`, `--model-cache`로 저장 경로를 지정할 수 있으며 모델 캐시는 인덱스 폴더 밖에 둡니다. 오프라인 재빌드는 `--revision <manifest의 40자리 SHA>`를 지정합니다.
 
-검색 모드 비교는 `python scripts/check_retrieval.py`로 재실행합니다. 실제 로컬 모델·API 검증 결과와 남은 제한은 [기술 검증 기록](docs/technical-validation.md)에 정리했습니다.
+검색 모드 비교는 `python scripts/check_retrieval.py`로 재실행합니다. 서버 동시 요청 부하는 `python scripts/load_test.py http://127.0.0.1:8000`(AI 없는 엔드포인트만, 시험 계획은 끝나면 삭제)으로 잽니다. 실제 로컬 모델·API 검증 결과와 남은 제한은 [기술 검증 기록](docs/technical-validation.md)에 정리했습니다.
 
 ### 계획 도구와 업무 완료 기준
 

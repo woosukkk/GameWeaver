@@ -21,6 +21,10 @@ class ProjectRepository:
                 raise RuntimeError("mysql-connector-python을 설치해 주세요.") from exc
         self.connector = connector
         self.config = config or mysql_config()
+        # Reuse connections with the real driver: a new one costs ~60ms and each signed-in request needs two.
+        # pool_reset_session runs COM_RESET_CONNECTION on return, which also releases GET_LOCK locks after commit.
+        pooling = getattr(connector, "pooling", None)
+        self.pool = pooling.MySQLConnectionPool(pool_name="gameweaver", pool_size=10, pool_reset_session=True, **self.config) if pooling else None
         with self._db(dictionary=True) as (_, cursor):
             try:
                 cursor.execute("SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1")
@@ -65,6 +69,15 @@ class ProjectRepository:
                 cursor.execute("DELETE FROM sessions WHERE token_hash=%s", (token_hash(token),))
 
     def save(self, input_data, result, parent_plan_id=None, user_id=None, require_existing=False):
+        for attempt in range(3):
+            try:
+                return self._save(input_data, result, parent_plan_id, user_id, require_existing)
+            except Exception as exc:
+                # Two new projects saved at once can deadlock on the membership gap lock; MySQL's advice is to retry.
+                if getattr(exc, "errno", None) != 1213 or attempt == 2:
+                    raise
+
+    def _save(self, input_data, result, parent_plan_id, user_id, require_existing):
         project_key = input_data["project"].get("id") or str(uuid4())
         input_data["project"]["id"] = project_key
         with self._db(dictionary=True) as (_, cursor):
@@ -319,7 +332,14 @@ class ProjectRepository:
 
     @contextmanager
     def _db(self, dictionary=False):
-        connection = self.connector.connect(**self.config)
+        pool = getattr(self, "pool", None)
+        if pool is None:
+            connection = self.connector.connect(**self.config)
+        else:
+            try:
+                connection = pool.get_connection()
+            except self.connector.errors.PoolError:  # all pooled connections busy: open a plain one instead of failing
+                connection = self.connector.connect(**self.config)
         cursor = connection.cursor(dictionary=dictionary)
         try:
             yield connection, cursor
