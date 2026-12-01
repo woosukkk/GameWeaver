@@ -180,7 +180,7 @@ def intake_turn(payload, agent):
                         "REVIEW_ASKED": review_asked}, ensure_ascii=False)
     agent.start_run()
     response = agent._request({
-        "model": agent.model, "instructions": INSTRUCTIONS, "store": False, "max_output_tokens": 1500,
+        "model": agent.model, "instructions": INSTRUCTIONS, "store": False, "max_output_tokens": 3000,  # reasoning tokens count here too
         "input": [*messages, {"role": "developer", "content": state}],
         "text": {"format": {"type": "json_schema", "name": "project_intake", "strict": True, "schema": SCHEMA}},
     })

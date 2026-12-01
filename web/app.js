@@ -36,14 +36,16 @@ function input() {
   return {project:{name:fd.get('name'),genre:fd.get('genre'),engine:fd.get('engine'),dimension:fd.get('dimension'),platform:fd.get('platform'),duration_weeks:Number(fd.get('duration')),deadline:fd.get('deadline'),goal:fd.get('goal'),content_scale:fd.get('contentScale'),reference_games:list(fd.get('references')),mandatory_features:list(fd.get('features')),excluded_features:list(fd.get('excluded')),completed_features:list(fd.get('completed')),available_assets:list(fd.get('assets')),constraints:list(fd.get('constraints')),description:fd.get('description'),use_ai:fd.get('useAi')==='on'},members:[...membersEl.children].map((el,i)=>({id:`member_${String(i+1).padStart(2,'0')}`,name:el.querySelector('[data-k=name]').value,skills:skills(el.querySelector('[data-k=skills]').value),preferred_roles:list(el.querySelector('[data-k=preferred]').value),avoid_roles:list(el.querySelector('[data-k=avoid]').value),available_hours_per_week:Number(el.querySelector('[data-k=hours]').value),learning_interests:list(el.querySelector('[data-k=learning]').value),experience:el.querySelector('[data-k=experience]').value,related_projects:list(el.querySelector('[data-k=projects]').value)}))};
 }
 
-function fillForm(data) {
+// partial (chat drafts): null means "not known yet", so it never wipes what the form already has.
+function fillForm(data,partial=false) {
   const project=data.project||{};
   const fields={name:project.name,genre:project.genre,engine:project.engine,dimension:project.dimension,platform:project.platform,duration:project.duration_weeks,deadline:project.deadline,goal:project.goal,contentScale:project.content_scale,references:project.reference_games,features:project.mandatory_features,excluded:project.excluded_features,completed:project.completed_features,assets:project.available_assets,constraints:project.constraints,description:project.description};
-  Object.entries(fields).forEach(([name,value])=>{const field=form.elements.namedItem(name);if(field)field.value=Array.isArray(value)?value.join(', '):(value??'')});
-  form.elements.namedItem('useAi').checked=project.use_ai!==false;
+  Object.entries(fields).forEach(([name,value])=>{const field=form.elements.namedItem(name);if(field&&!(partial&&value==null))field.value=Array.isArray(value)?value.join(', '):(value??'')});
+  if(!partial)form.elements.namedItem('useAi').checked=project.use_ai!==false;
   if(!data.members?.length)return; // a partial intake draft keeps the cards already on screen
+  const kept=partial?Object.fromEntries(input().members.map(member=>[member.name,member])):{}; // chat drafts don't carry these extra fields
   membersEl.replaceChildren();
-  data.members.forEach(member=>memberCard({name:member.name,skills:Object.entries(member.skills||{}).map(([name,level])=>`${name}:${level}`).join(', '),hours:member.available_hours_per_week,preferred:(member.preferred_roles||[]).join(', '),avoid:(member.avoid_roles||[]).join(', '),learning:(member.learning_interests||[]).join(', '),experience:member.experience,projects:(member.related_projects||[]).join(', ')}));
+  data.members.forEach(member=>{const old=kept[member.name]||{};memberCard({name:member.name,skills:Object.entries(member.skills||{}).map(([name,level])=>`${name}:${level}`).join(', '),hours:member.available_hours_per_week,preferred:(member.preferred_roles||[]).join(', '),avoid:(member.avoid_roles||old.avoid_roles||[]).join(', '),learning:(member.learning_interests||old.learning_interests||[]).join(', '),experience:member.experience??old.experience,projects:(member.related_projects||old.related_projects||[]).join(', ')})});
 }
 
 async function request(path,payload,method) {
@@ -195,7 +197,7 @@ function render(data) {
   loadScopeReduction(currentPlanId,data.scope_change);
 }
 
-async function loadFeedback(planId){try{const feedback=await request(`/api/plans/${planId}/feedback`);for(const item of feedback.outcomes){const row=[...document.querySelectorAll('.outcome')].find(node=>node.dataset.task===item.task_id);if(!row)continue;row.querySelector('[data-k=actual]').value=item.actual_hours;row.querySelector('[data-k=rework]').value=item.rework_hours;row.querySelector('[data-k=issues]').value=item.playtest_issues;row.querySelector('[data-k=blockers]').value=(item.blockers||[]).join(', ');const status=item.status||(item.completed?'done':'in_progress');row.querySelectorAll('[data-k=status]').forEach(input=>{input.checked=input.value===status})}const retro=feedback.retrospective;if(retro){document.querySelector('#retro-satisfaction').value=retro.satisfaction;document.querySelector('#retro-core-loop').checked=Boolean(retro.core_loop_achieved);document.querySelector('#retro-summary').value=retro.summary;document.querySelector('#retro-well').value=retro.went_well;document.querySelector('#retro-problems').value=retro.problems;document.querySelector('#retro-recommendations').value=retro.recommendations}}catch(_){}showProgress()}
+async function loadFeedback(planId){try{const feedback=await request(`/api/plans/${planId}/feedback`);for(const item of feedback.outcomes){const row=[...document.querySelectorAll('.outcome')].find(node=>node.dataset.task===item.task_id);if(!row)continue;row.querySelector('[data-k=actual]').value=item.actual_hours;row.querySelector('[data-k=rework]').value=item.rework_hours;row.querySelector('[data-k=issues]').value=item.playtest_issues;row.querySelector('[data-k=blockers]').value=(item.blockers||[]).join(', ');const status=item.status||(item.completed?'done':'in_progress');row.dataset.saved=status;row.querySelectorAll('[data-k=status]').forEach(input=>{input.checked=input.value===status})}const retro=feedback.retrospective;if(retro){document.querySelector('#retro-satisfaction').value=retro.satisfaction;document.querySelector('#retro-core-loop').checked=Boolean(retro.core_loop_achieved);document.querySelector('#retro-summary').value=retro.summary;document.querySelector('#retro-well').value=retro.went_well;document.querySelector('#retro-problems').value=retro.problems;document.querySelector('#retro-recommendations').value=retro.recommendations}}catch(_){}showProgress()}
 function progressSummary(rows) {
   const done=rows.filter(row=>row.status==='done'),blocked=rows.filter(row=>row.status==='blocked').length;
   const sum=(items,key)=>Math.round(items.reduce((total,row)=>total+(Number(row[key])||0),0)*10)/10;
@@ -234,7 +236,7 @@ document.querySelector('#save-retrospective').onclick=async event=>busy(event.cu
 document.querySelector('#document-form').onsubmit=async event=>{event.preventDefault();if(!currentProjectKey)return showError('먼저 계획을 생성하세요.');const payload={project_key:currentProjectKey,document_type:document.querySelector('#document-type').value,title:document.querySelector('#document-title').value.trim(),source_url:document.querySelector('#document-url').value.trim(),content:document.querySelector('#document-content').value.trim()};try{await request('/api/documents',payload);event.currentTarget.reset();document.querySelector('#document-status').textContent='저장됨 · 다음 계획부터 검색에 반영';loadDocuments(currentProjectKey)}catch(error){showError(error.message)}};
 function group(title,items){return `<div class="harness-group"><h4>${title}</h4><div class="chips">${items.map(x=>`<span class="chip">${escapeHtml(x)}</span>`).join('')}</div></div>`}
 function statusLabel(status){return {draft:'초안',confirmed:'확정',completed:'완료'}[status]||'초안'}
-function escapeHtml(value){const el=document.createElement('span');el.textContent=value;return el.innerHTML}
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char])}
 
 // Views are hash routes (#plan, #schedule …). Plan views stay locked until a plan is rendered.
 const viewNames=['design','plan','schedule','progress','evidence'];
@@ -254,19 +256,22 @@ window.addEventListener('hashchange',()=>showView(location.hash.slice(1)));
 const rolePresets={programmer:['ENGINE:4, Programming:4, AI:2','Gameplay Programmer'],designer:['ENGINE:2, Game Design:4, Level Design:3, Writing:2','Game Designer'],artist:['ENGINE:2, Art:4, Animation:3','Artist'],ui:['ENGINE:3, UI:4, Art:3','UI Designer'],tester:['ENGINE:3, Programming:2, Testing:3, Game Design:2','QA']};
 function applyRole(card,role){const preset=rolePresets[role];if(!preset)return;card.querySelector('[data-k=skills]').value=preset[0].replace('ENGINE',form.elements.namedItem('engine').value);card.querySelector('[data-k=preferred]').value=preset[1]}
 
-async function confirmPlan(){await request(`/api/plans/${currentPlanId}/confirm`,{});currentPlan.status='confirmed';document.querySelector('#confirm-plan').textContent='확정됨';document.querySelector('#plan-version').textContent=`v${currentPlan.version||1} · ${statusLabel('confirmed')}`;document.querySelector('#save-retrospective').disabled=false;document.querySelector('#outcome-status').textContent='';loadSaved()}
-async function saveOutcomes(){const planId=currentPlanId,statusEl=document.querySelector('#outcome-status');try{const outcomes=[...document.querySelectorAll('.outcome')].map(row=>({task_id:row.dataset.task,actual_hours:Number(row.querySelector('[data-k=actual]').value),rework_hours:Number(row.querySelector('[data-k=rework]').value),playtest_issues:Number(row.querySelector('[data-k=issues]').value),blockers:list(row.querySelector('[data-k=blockers]').value),status:row.querySelector('[data-k=status]:checked').value}));const result=await request(`/api/plans/${planId}/outcomes`,{outcomes});if(planId===currentPlanId)statusEl.textContent=`저장됨 · ${result.saved}개 업무`}catch(error){statusEl.textContent=error.message}}
+async function confirmPlan(planId=currentPlanId,plan=currentPlan){await request(`/api/plans/${planId}/confirm`,{});plan.status='confirmed';if(plan!==currentPlan)return;document.querySelector('#confirm-plan').textContent='확정됨';document.querySelector('#plan-version').textContent=`v${plan.version||1} · ${statusLabel('confirmed')}`;document.querySelector('#save-retrospective').disabled=false;document.querySelector('#outcome-status').textContent='';loadSaved()}
+function outcomeOf(row){return {task_id:row.dataset.task,actual_hours:Number(row.querySelector('[data-k=actual]').value),rework_hours:Number(row.querySelector('[data-k=rework]').value),playtest_issues:Number(row.querySelector('[data-k=issues]').value),blockers:list(row.querySelector('[data-k=blockers]').value),status:row.querySelector('[data-k=status]:checked').value}}
+// Only the changed row goes to the plan it belongs to, so a stale or half-loaded screen can't overwrite other tasks.
+async function saveOutcome(planId,row,outcome){const statusEl=document.querySelector('#outcome-status');try{await request(`/api/plans/${planId}/outcomes`,{outcomes:[outcome]});row.dataset.saved=outcome.status;if(planId===currentPlanId)statusEl.textContent=`저장됨 · ${row.querySelector('b').textContent}`}catch(error){if(planId!==currentPlanId)return;row.querySelectorAll('[data-k=status]').forEach(input=>{input.checked=input.value===(row.dataset.saved||'todo')});showProgress();statusEl.textContent=error.message}}
 // Progress saves itself on change. A draft asks once to be confirmed first; declining undoes the change.
-let outcomeTimer=0;
 async function recordProgress(event){
   showProgress();
-  if(!currentPlanId||!currentPlan)return;
-  if(!['confirmed','completed'].includes(currentPlan.status)){
-    const row=event.target.closest('.outcome'),undo=()=>{row.querySelectorAll('[data-k=status]').forEach(input=>{input.checked=input.defaultChecked});if(event.target.type!=='radio')event.target.value=event.target.defaultValue;showProgress()};
-    if(!currentPlan.validation?.valid||!confirm('이 계획을 확정하고 진행 기록을 시작할까요?'))return undo();
-    try{await confirmPlan()}catch(error){document.querySelector('#outcome-status').textContent=error.message;return undo()}
+  const row=event.target.closest('.outcome'),planId=currentPlanId,plan=currentPlan;
+  if(!row||!planId||!plan)return;
+  const outcome=outcomeOf(row);
+  if(!['confirmed','completed'].includes(plan.status)){
+    const undo=()=>{row.querySelectorAll('[data-k=status]').forEach(input=>{input.checked=input.defaultChecked});if(event.target.type!=='radio')event.target.value=event.target.defaultValue;showProgress()};
+    if(!plan.validation?.valid||!confirm('이 계획을 확정하고 진행 기록을 시작할까요?'))return undo();
+    try{await confirmPlan(planId,plan)}catch(error){document.querySelector('#outcome-status').textContent=error.message;return undo()}
   }
-  clearTimeout(outcomeTimer);outcomeTimer=setTimeout(saveOutcomes,400);
+  saveOutcome(planId,row,outcome);
 }
 
 // Conversational intake: the browser keeps the conversation, the server asks the next question and returns a validated draft.
@@ -280,7 +285,8 @@ async function sendIntake(text){
   intakeBubble('assistant thinking','생각 중…');
   try{
     const turn=await request('/api/intake',{messages:intakeMessages,draft:intakeDraft,assumed:intakeAssumed,review_asked:intakeReviewAsked}).finally(()=>document.querySelector('#intake-log .thinking')?.remove());
-    intakeMessages.push({role:'assistant',content:turn.reply});intakeBubble('assistant',turn.reply);intakeDraft=turn.draft;intakeAssumed=turn.assumed;intakeReviewAsked=turn.review_asked;fillForm(turn.draft);
+    if(!intakeDraft){['name','features','description'].forEach(name=>{form.elements.namedItem(name).value=''});membersEl.replaceChildren()} // drop the sample project once the chat takes over
+    intakeMessages.push({role:'assistant',content:turn.reply});intakeBubble('assistant',turn.reply);intakeDraft=turn.draft;intakeAssumed=turn.assumed;intakeReviewAsked=turn.review_asked;fillForm(turn.draft,true);
     quick.replaceChildren(...turn.quick_replies.map(label=>{const button=document.createElement('button');button.type='button';button.textContent=label;return button}));
     // The plan button appears only after the user approved the summary (the server decides `done`).
     document.querySelector('#intake-missing').textContent=turn.done?'준비 완료':turn.review_asked?'요약 확인 중':`남은 항목 ${turn.missing.length}개`;
@@ -288,6 +294,9 @@ async function sendIntake(text){
   }catch(error){intakeMessages.pop();intakeBubble('system',`${error.message} 다시 보내거나 아래 직접 입력으로 이어갈 수 있어요.`)}
   finally{input.disabled=send.disabled=false;input.focus()}
 }
+// A value the user fixes in the manual form is user-stated: send it with the next turn and stop asking to confirm it.
+const draftKeys={duration:'duration_weeks',contentScale:'content_scale',references:'reference_games',features:'mandatory_features',excluded:'excluded_features',completed:'completed_features',assets:'available_assets'};
+form.addEventListener('change',event=>{if(!intakeDraft)return;const current=input(),key=event.target.closest('.member')?'members':draftKeys[event.target.name]||event.target.name;if(key==='members')intakeDraft.members=current.members;else if(key in current.project)intakeDraft.project[key]=current.project[key];else return;intakeAssumed=intakeAssumed.filter(item=>item!==key);intakeReviewAsked=false});
 document.querySelector('#intake-form').onsubmit=event=>{event.preventDefault();sendIntake(document.querySelector('#intake-input').value)};
 document.querySelector('#intake-quick').onclick=event=>{if(event.target.matches('button'))sendIntake(event.target.textContent)};
 document.querySelector('#intake-plan').onclick=()=>{if(!form.checkValidity()){document.querySelector('.manual-entry').open=true;form.reportValidity();return}form.requestSubmit()};
