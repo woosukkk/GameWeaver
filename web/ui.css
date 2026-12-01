@@ -545,6 +545,7 @@ details[open] > summary::after { transform: translateY(-25%) rotate(-135deg); }
 .intake-log { display: flex; flex-direction: column; gap: 8px; max-height: 360px; margin: 0 0 12px; padding: 0; overflow-y: auto; list-style: none; }
 .intake-log li { max-width: 80%; padding: 10px 14px; border-radius: 8px; line-height: 1.6; white-space: pre-wrap; }
 .intake-log .assistant { align-self: flex-start; color: var(--text); background: var(--raised); border: 1px solid var(--line); }
+.intake-log .thinking { color: var(--text-3); }
 .intake-log .user { align-self: flex-end; color: #fff; background: var(--accent-fill); }
 .intake-log .system { align-self: stretch; max-width: none; color: var(--negative); background: none; border: 1px dashed var(--line-strong); font-size: 13px; }
 .intake-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }

@@ -72,6 +72,7 @@ class IntakeTests(unittest.TestCase):
         self.assertFalse(body["store"])
         self.assertEqual("developer", body["input"][-1]["role"])
         self.assertIn("MISSING", body["input"][-1]["content"])
+        self.assertIn("Boss Battle", body["instructions"], "known task names are offered for mandatory features")
 
     def test_turn_is_done_only_when_everything_is_valid(self):
         result, _ = turn({"reply": "준비됐어요!", "quick_replies": [], "done": True, **COMPLETE})

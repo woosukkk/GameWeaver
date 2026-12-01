@@ -276,12 +276,14 @@ async function sendIntake(text){
   text=text.trim();const input=document.querySelector('#intake-input'),send=document.querySelector('#intake-form button'),quick=document.querySelector('#intake-quick');
   if(!text||send.disabled)return;
   intakeBubble('user',text);intakeMessages.push({role:'user',content:text});input.value='';input.disabled=send.disabled=true;quick.replaceChildren();
+  intakeBubble('assistant thinking','생각 중…');
   try{
-    const turn=await request('/api/intake',{messages:intakeMessages,draft:intakeDraft});
+    const turn=await request('/api/intake',{messages:intakeMessages,draft:intakeDraft}).finally(()=>document.querySelector('#intake-log .thinking')?.remove());
     intakeMessages.push({role:'assistant',content:turn.reply});intakeBubble('assistant',turn.reply);intakeDraft=turn.draft;fillForm(turn.draft);
     quick.replaceChildren(...turn.quick_replies.map(label=>{const button=document.createElement('button');button.type='button';button.textContent=label;return button}));
-    document.querySelector('#intake-missing').textContent=turn.done?'준비 완료':`남은 항목 ${turn.missing.length}개`;
-    document.querySelector('#intake-done').hidden=!turn.done;if(turn.done)document.querySelector('#intake-summary').textContent=intakeSummary(turn.draft);
+    // Required fields complete → offer the plan even if the assistant still asks to confirm.
+    const ready=!turn.missing.length;document.querySelector('#intake-missing').textContent=ready?'준비 완료':`남은 항목 ${turn.missing.length}개`;
+    document.querySelector('#intake-done').hidden=!ready;if(ready)document.querySelector('#intake-summary').textContent=intakeSummary(turn.draft);
   }catch(error){intakeMessages.pop();intakeBubble('system',`${error.message} 다시 보내거나 아래 직접 입력으로 이어갈 수 있어요.`)}
   finally{input.disabled=send.disabled=false;input.focus()}
 }

@@ -7,6 +7,10 @@ keeps only allowed values in planner input shape so the planner never sees free-
 import json
 
 from .ai import AIError, _output_text
+from .catalog import KNOWLEDGE
+
+# Plan validation matches mandatory features to task names exactly, so known features must use the template names.
+TASK_NAMES = list(json.loads((KNOWLEDGE / "common" / "task-contracts.json").read_text(encoding="utf-8")))
 
 GENRES = ["Roguelike", "RPG", "Puzzle", "Platformer", "Visual Novel", "Simulation", "Action", "기타"]
 ENGINES = ["Unity", "Unreal Engine", "Godot", "기타"]
@@ -65,7 +69,7 @@ SCHEMA = {
 
 INSTRUCTIONS = (
     "You are GameWeaver's intake assistant for 2-6 person indie or student game teams. Speak natural, warm Korean (해요체) "
-    "in 1-3 short sentences. Your job is to fill the project draft so a planner can split the work.\n"
+    "in 1-3 short sentences of plain text (no Markdown, no asterisks). Your job is to fill the project draft so a planner can split the work.\n"
     "- Extract every fact the user already gave, and keep facts from CURRENT_DRAFT. Never ask for something already known.\n"
     "- Ask exactly ONE question per turn, about the first item in MISSING. Suggest a sensible default inside the question "
     "and give 2-4 short quick_replies the user can tap.\n"
@@ -75,6 +79,8 @@ INSTRUCTIONS = (
     "- Team members need a name, skills and weekly hours. Use these skill names when they fit: Programming, Game Design, UI, "
     "Art, Animation, Level Design, Testing, Writing, AI, Physics, Data, Sound, plus the engine name (Unity, Unreal Engine, Godot) "
     "for engine experience. Levels are 0-5 (3 = can do it alone). Turn plain descriptions like '그림 잘 그림' into skills.\n"
+    "- mandatory_features: when a feature means the same as one of these task names, write that exact English name: "
+    + ", ".join(TASK_NAMES) + ". Otherwise write a short feature name.\n"
     "- Use only the allowed enum values and null for unknown fields. Do not ask about optional fields (platform, scale, "
     "references, exclusions, constraints); only record them when mentioned.\n"
     "- Set done=true only when MISSING is empty; then reply with a one-line summary and invite them to create the plan.\n"
