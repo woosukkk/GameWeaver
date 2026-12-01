@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="게임 프로젝트의 태스크와 팀 역할을 설계하는 Dynamic Harness">
-  <title>GameWeaver — 게임 개발팀 실행 계획</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap"><link rel="stylesheet" href="/ui.css?v=24">
+  <title>GameWeaver — 게임 개발팀 실행 계획</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap"><link rel="stylesheet" href="/ui.css?v=25">
 </head>
 <body>
   <header class="topbar"><a class="brand" href="/" aria-label="GameWeaver 홈"><span class="mark">GW</span> GameWeaver</a><div class="account"><span class="status" id="server-status"><i></i> 연결 확인 중</span><span id="user-email"></span><button id="export-data" type="button" hidden>내 데이터 내보내기</button><button id="accept-invite" type="button" hidden>초대 수락</button><button id="logout" type="button" hidden>로그아웃</button></div></header>
@@ -79,6 +79,7 @@
     <section id="results" class="results" hidden>
       <div class="result-title"><p class="result-breadcrumb">프로젝트 <span>/</span> <span id="view-label">실행 계획</span></p><div class="result-heading"><div><p class="eyebrow">계획 완료 · <span id="ai-mode"></span></p><h2 id="result-name"></h2><p id="result-summary"></p></div><span id="plan-readiness" class="result-live">검토 필요</span></div></div><p id="view-error" class="error" role="alert"></p>
       <section class="view" data-view="plan" aria-label="실행 계획">
+      <p id="research-notice" class="notice research-notice" role="status" hidden></p>
       <div class="metrics" id="metrics"></div>
       <section class="panel next-actions-panel"><div class="panel-title"><div><p class="eyebrow">바로 시작</p><h3>가장 먼저 시작할 작업</h3></div><span>일정과 선행 작업 기준</span></div><div id="next-actions" class="next-actions"></div></section>
       <section id="scope-panel" class="panel scope-panel" aria-labelledby="scope-title" hidden><div class="panel-title"><div><p class="eyebrow">핵심 유지</p><h3 id="scope-title">MVP 범위 축소안</h3></div><span>필수 기능과 선행 작업 보호</span></div><p id="scope-message"></p><div id="scope-content"></div><div class="scope-actions"><button id="apply-scope" type="button" disabled>축소안을 새 버전으로 적용</button><button id="retry-scope" type="button" hidden>다시 불러오기</button><p id="scope-status" role="status" aria-live="polite"></p></div><small>선택 작업 전체를 연기해 계산한 예상치입니다. 기존 계획은 보존하며, 남은 검증 오류와 핵심 게임 루프를 확인한 뒤 확정하세요.</small></section>
@@ -104,5 +105,5 @@
     </section>
     </div>
   </main>
-  <footer>GameWeaver <span>게임 개발팀 업무 분배와 일정</span></footer><script src="/app.js?v=18"></script>
+  <footer>GameWeaver <span>게임 개발팀 업무 분배와 일정</span></footer><script src="/app.js?v=19"></script>
 </body></html>

@@ -177,6 +177,7 @@ function render(data) {
   const confirmButton=document.querySelector('#confirm-plan');confirmButton.disabled=!data.validation.valid||data.status==='completed';confirmButton.textContent=data.status==='completed'?'완료된 계획':data.status==='confirmed'?'확정됨':'이 계획 확정';
   document.querySelector('#core-loop').innerHTML=(data.project_analysis.core_loop?.length?data.project_analysis.core_loop:['입력 분석','핵심 구현','플레이테스트']).map(item=>`<span>${escapeHtml(item)}</span>`).join('');
   const notice=document.querySelector('#ai-notice');notice.hidden=!data.ai?.fallback_reason;notice.textContent=data.ai?.fallback_reason||'';
+  const auto=data.auto_research,researchNotice=document.querySelector('#research-notice');researchNotice.hidden=!auto;if(auto)researchNotice.textContent=auto.saved?`자료가 부족해서(${auto.reasons.join(', ')}) 웹 자료 ${auto.saved}건을 찾아 이 계획의 근거로 썼어요. '근거와 문서'에 저장했어요.`:`자료가 부족했지만(${auto.reasons.join(', ')}) 웹에서 새 자료를 찾지 못했어요.`;
   document.querySelector('#tasks').innerHTML=data.assignments.map((assignment,index)=>taskCard(assignment,index,taskById,memberById,evidenceById)).join('');
   document.querySelector('#harness').innerHTML=group('참고 지식',data.harness.contexts)+group('배정 규칙',data.harness.rules)+group('계산 도구',data.harness.tools)+`<div class="harness-group"><h4>진행 순서</h4><div class="flow">${data.harness.workflow.map(x=>`<span>${escapeHtml(x)}</span>`).join('')}</div></div>`;
   // One card per person: who does what, in start order, with their load. Details stay in the folded task list.

@@ -457,6 +457,7 @@ details[open] > summary::after { transform: translateY(-25%) rotate(-135deg); }
 .core-loop span + span::before { content: ''; display: inline-block; width: 12px; height: 1px; margin: 0 12px 0 -20px; background: var(--line-strong); vertical-align: 4px; }
 .core-loop span + span { margin-left: 12px; }
 .notice { margin-top: 16px; padding: 12px; color: var(--text-2); background: var(--raised); border-left: 2px solid var(--accent); border-radius: 0 8px 8px 0; font-size: 13px; }
+.research-notice { margin: 0 0 16px; }
 #plan-version { color: var(--text-3); font: 400 12px var(--mono); }
 
 .result-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; }

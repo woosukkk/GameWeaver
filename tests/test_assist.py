@@ -2,7 +2,7 @@ import json
 import unittest
 
 from gameweaver.ai import AIError
-from gameweaver.assist import draft, research
+from gameweaver.assist import as_documents, draft, knowledge_gaps, research
 
 
 class FakeAgent:
@@ -52,6 +52,19 @@ class AssistTests(unittest.TestCase):
         sent = json.loads(agent.bodies[0]["input"])
         self.assertEqual([{"task": "Boss Battle", "status": "done", "actual_hours": 8.0, "rework_hours": 1.0, "blockers": [], "playtest_issues": 2}], sent["progress"])
         self.assertEqual("우석", sent["tasks"][0]["owner"])
+
+    def test_web_research_runs_only_when_stored_knowledge_is_thin(self):
+        enough = {"genre": "Roguelike", "engine": "Unity", "mandatory_features": ["Boss Battle"]}
+        hits = [{"source_id": "a"}, {"source_id": "b"}]
+        self.assertEqual([], knowledge_gaps(enough, hits, []))
+        thin = {"genre": "기타", "engine": "Unity", "mandatory_features": ["Boss Battle", "자동 공격"]}
+        reasons = knowledge_gaps(thin, hits[:1], [])
+        self.assertEqual(["장르 전용 지식이 없어요", "업무 템플릿에 없는 필수 기능: 자동 공격", "관련 공개 자료가 2건 미만이에요"], reasons)
+        own = {**thin, "id": "p1"}
+        self.assertEqual([], knowledge_gaps(own, [], [{"document_type": "research", "project_key": "p1"}]), "already researched projects are not searched again")
+        self.assertTrue(knowledge_gaps(own, [], [{"document_type": "research", "project_key": "other"}]), "another project's research does not count")
+        document = as_documents([{"title": "풀링", "url": "https://example.com/p", "summary": "적을 재사용"}])[0]
+        self.assertEqual(("web-1", "https://example.com/p", "적을 재사용"), (document["source_id"], document["citation"], document["excerpt"]))
 
     def test_gdd_draft_and_bad_input(self):
         self.assertEqual({"title": "GDD", "content": "개요"}, draft("gdd", PLAN, None, FakeAgent({"title": "GDD", "content": "개요"})))

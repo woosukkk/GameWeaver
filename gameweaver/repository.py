@@ -232,7 +232,7 @@ class ProjectRepository:
         terms = " ".join([project.get("name", ""), project.get("genre", ""), project.get("engine", ""), project.get("description", ""), *project.get("mandatory_features", [])]).strip()
         project_key = project.get("id", "")
         with self._db(dictionary=True) as (_, cursor):
-            cursor.execute("""SELECT d.id,d.document_type,d.title,d.source_url,LEFT(d.content,800) AS excerpt,
+            cursor.execute("""SELECT d.id,d.project_key,d.document_type,d.title,d.source_url,LEFT(d.content,800) AS excerpt,
                 MATCH(d.title,d.content) AGAINST (%s IN NATURAL LANGUAGE MODE) AS text_score
                 FROM knowledge_documents d JOIN project_members pm ON pm.project_key=d.project_key
                 WHERE pm.user_id=%s AND (d.project_key=%s OR MATCH(d.title,d.content) AGAINST (%s IN NATURAL LANGUAGE MODE))

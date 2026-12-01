@@ -90,6 +90,32 @@ def research(project, agent):
     return items
 
 
+def knowledge_gaps(project, retrieved, documents):
+    """Why stored knowledge is thin for this project; empty when it is enough or web research is already on hand."""
+    from .intake import TASK_NAMES
+    # Only this project's own web research counts as "already researched"; a similar project's notes don't cover new features.
+    if project.get("id") and any(document.get("document_type") == "research" and document.get("project_key") == project["id"] for document in documents):
+        return []
+    known = {name.casefold() for name in TASK_NAMES}
+    reasons = []
+    if project.get("genre") == "기타":
+        reasons.append("장르 전용 지식이 없어요")
+    if project.get("engine") == "기타":
+        reasons.append("엔진 전용 지식이 없어요")
+    unknown = [feature for feature in project.get("mandatory_features", []) if feature.strip().casefold() not in known]
+    if unknown:
+        reasons.append(f"업무 템플릿에 없는 필수 기능: {', '.join(unknown[:3])}")
+    if len(retrieved) < 2:
+        reasons.append("관련 공개 자료가 2건 미만이에요")
+    return reasons
+
+
+def as_documents(items):
+    """Research items in the project-document shape the planner cites (saved under a real id after the plan)."""
+    return [{"source_id": f"web-{index}", "document_type": "research", "title": item["title"], "source_url": item["url"],
+             "excerpt": item["summary"], "citation": item["url"]} for index, item in enumerate(items, 1)]
+
+
 def draft(kind, plan, feedback, agent):
     """A retrospective or GDD draft for the screen; never saved here."""
     if kind not in DRAFT_SCHEMAS:

@@ -14,7 +14,9 @@ from urllib.parse import parse_qs, urlparse
 from gameweaver import create_plan, refine_plan
 from gameweaver.config import load_env
 from gameweaver.ai import AIError, PlanningAgent
-from gameweaver.assist import draft, research
+from gameweaver.assist import as_documents, draft, knowledge_gaps, research
+from gameweaver.planner import _normalize
+from gameweaver.rag import retrieve
 from gameweaver.auth import RateLimiter, csrf_token
 from gameweaver.intake import intake_turn
 from gameweaver.observability import event, request_id
@@ -115,6 +117,31 @@ class Handler(SimpleHTTPRequestHandler):
     def _csrf_cookie(self, token=None, clear=False):
         secure = "; Secure" if os.getenv("APP_ENV") == "production" else ""
         return f"gameweaver_csrf={token or ''}; SameSite=Lax; Path=/; Max-Age={'0' if clear else '2592000'}{secure}"
+
+    def _plan_documents(self, plan_input, user):
+        """Project documents for planning. When stored knowledge is thin, web research fills the gap before the plan."""
+        documents = REPOSITORY.search_documents(plan_input["project"], user_id=user["id"])
+        agent = PlanningAgent.from_env() if plan_input["project"].get("use_ai") else None
+        if not agent:
+            return documents, [], []
+        project = _normalize(plan_input)["project"]
+        reasons = knowledge_gaps(project, retrieve(project), documents)
+        if not reasons or not ASSIST_LIMITER.allow(user["id"]):
+            return documents, [], []
+        try:
+            found = research(project, agent)
+        except AIError:
+            found = []  # planning still runs on what we have; the notice says nothing was found
+        finally:
+            self._log_ai("auto_research", user, agent)
+        return [*documents, *as_documents(found)], found, reasons
+
+    def _save_research(self, project_key, found, user):
+        known = {item["source_url"] for item in REPOSITORY.list_documents(project_key, user["id"])}
+        for item in found:
+            if item["url"] not in known:
+                REPOSITORY.save_document({"project_key": project_key, "document_type": "research", "title": item["title"],
+                                          "source_url": item["url"], "content": item["summary"]}, user["id"])
 
     def _log_ai(self, kind, user, agent):
         trace = agent.last_trace or {}
@@ -224,8 +251,11 @@ class Handler(SimpleHTTPRequestHandler):
                 expired = "gameweaver_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"
                 return self._json(200, {"logged_out": True}, [expired, self._csrf_cookie(clear=True)])
             if self.path == "/api/plan":
-                result = create_plan(payload, effort_factors=effort_factors(payload, user["id"]), similar_cases=REPOSITORY.similar_cases(payload["project"], user_id=user["id"]), knowledge_documents=REPOSITORY.search_documents(payload["project"], user_id=user["id"]))
+                documents, found, reasons = self._plan_documents(payload, user)
+                result = create_plan(payload, effort_factors=effort_factors(payload, user["id"]), similar_cases=REPOSITORY.similar_cases(payload["project"], user_id=user["id"]), knowledge_documents=documents)
                 result.update(REPOSITORY.save(payload, result, user_id=user["id"]))
+                self._save_research(result["project_key"], found, user)
+                result["auto_research"] = {"reasons": reasons, "saved": len(found)} if reasons else None
                 return self._json(200, result)
             if self.path == "/api/intake":
                 agent = PlanningAgent.from_env()
@@ -274,8 +304,11 @@ class Handler(SimpleHTTPRequestHandler):
                 token = REPOSITORY.invite(project_key, payload.get("email"), payload.get("role", "editor"), user["id"])
                 return self._json(200, {"invitation_token": token, "expires_in_days": 7})
             if self.path == "/api/refine":
-                result = refine_plan(payload, effort_factors=effort_factors(payload["input"], user["id"]), similar_cases=REPOSITORY.similar_cases(payload["input"]["project"], user_id=user["id"]), knowledge_documents=REPOSITORY.search_documents(payload["input"]["project"], user_id=user["id"]))
+                documents, found, reasons = self._plan_documents(payload["input"], user)
+                result = refine_plan(payload, effort_factors=effort_factors(payload["input"], user["id"]), similar_cases=REPOSITORY.similar_cases(payload["input"]["project"], user_id=user["id"]), knowledge_documents=documents)
                 result.update(REPOSITORY.save(payload["input"], result, payload.get("parent_plan_id"), user["id"]))
+                self._save_research(result["project_key"], found, user)
+                result["auto_research"] = {"reasons": reasons, "saved": len(found)} if reasons else None
                 return self._json(200, result)
             path = urlparse(self.path).path
             if path.startswith("/api/plans/") and path.endswith("/scope-reduction"):
