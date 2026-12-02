@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, urlparse
 from gameweaver import create_plan, refine_plan
 from gameweaver.config import load_env
 from gameweaver.ai import AIError, PlanningAgent
-from gameweaver.assist import as_documents, draft, knowledge_gaps, research
+from gameweaver.assist import as_documents, draft, knowledge_gaps, research, unfamiliar
 from gameweaver.planner import _normalize
 from gameweaver.rag import retrieve
 from gameweaver.auth import RateLimiter, csrf_token
@@ -125,9 +125,10 @@ class Handler(SimpleHTTPRequestHandler):
         agent = PlanningAgent.from_env() if plan_input["project"].get("use_ai") else None
         if not agent:
             return documents, [], []
-        project = _normalize(plan_input)["project"]
+        normalized = _normalize(plan_input)
+        project, members = normalized["project"], normalized["members"]
         retrieved = retrieve(project)
-        reasons = knowledge_gaps(project, retrieved, documents)
+        reasons = knowledge_gaps(project, retrieved, documents, members)
         if not reasons:
             send(message=f"내부 자료로 충분해요 (공개 자료 {len(retrieved)}건, 내 문서 {len(documents)}건)")
             return documents, [], []
@@ -136,7 +137,7 @@ class Handler(SimpleHTTPRequestHandler):
             return documents, [], []
         send(message=f"자료가 부족해요 ({', '.join(reasons)}). 웹에서 찾아볼게요")
         try:
-            found = research(project, agent)
+            found = research(project, agent, unfamiliar(project, members))
         except AIError:
             found = []  # planning still runs on what we have; the notice says nothing was found
         finally:
@@ -337,7 +338,7 @@ class Handler(SimpleHTTPRequestHandler):
                         result = draft(kind, plan, REPOSITORY.feedback(plan["id"], user["id"]) if kind == "retrospective" else None, agent)
                     else:
                         known = {item["source_url"] for item in REPOSITORY.list_documents(plan["project_key"], user["id"])}
-                        items = [item for item in research(plan["input"]["project"], agent) if item["url"] not in known]
+                        items = [item for item in research(plan["input"]["project"], agent, unfamiliar(plan["input"]["project"], plan["input"].get("members", []))) if item["url"] not in known]
                         for item in items:
                             REPOSITORY.save_document({"project_key": plan["project_key"], "document_type": "research", "title": item["title"],
                                                       "source_url": item["url"], "content": item["summary"]}, user["id"])

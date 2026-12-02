@@ -10,6 +10,8 @@ import re
 from .ai import AIError, _output_text
 from .catalog import KNOWLEDGE
 
+SKILL_NAMES = ("Programming", "Game Design", "UI", "Art", "Animation", "Level Design", "Testing", "Writing", "AI",
+               "Physics", "Data", "Sound", "Unity", "Unreal Engine", "Godot")
 # Plan validation matches mandatory features to task names exactly, so known features must use the template names.
 TASK_NAMES = list(json.loads((KNOWLEDGE / "common" / "task-contracts.json").read_text(encoding="utf-8")))
 
@@ -85,9 +87,8 @@ INSTRUCTIONS = (
     "is making it before keeping the members (list members in `assumed` until they answer).\n"
     "- Write `description` yourself as a 1-3 sentence Korean summary of the core game loop. Invent a short working title "
     "for `name` if none was given.\n"
-    "- Team members need a name, skills and weekly hours. Use these skill names when they fit: Programming, Game Design, UI, "
-    "Art, Animation, Level Design, Testing, Writing, AI, Physics, Data, Sound, plus the engine name (Unity, Unreal Engine, Godot) "
-    "for engine experience. Levels are 0-5 (3 = can do it alone). Turn plain descriptions like '그림 잘 그림' into skills.\n"
+    "- Team members need a name, skills and weekly hours. Use these skill names when they fit: "
+    + ", ".join(SKILL_NAMES) + " (the engine names are for engine experience). Levels are 0-5 (3 = can do it alone). Turn plain descriptions like '그림 잘 그림' into skills.\n"
     "- mandatory_features: when a feature means the same as one of these task names, write that exact English name: "
     + ", ".join(TASK_NAMES) + ". Otherwise write a short feature name.\n"
     "- Use only the allowed enum values and null for unknown fields. Do not ask about optional fields (platform, scale, "

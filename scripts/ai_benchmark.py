@@ -18,7 +18,7 @@ from gameweaver.config import load_env  # noqa: E402
 load_env(ROOT / ".env")
 
 from gameweaver.ai import AIError, PlanningAgent  # noqa: E402
-from gameweaver.assist import as_documents, knowledge_gaps, research  # noqa: E402
+from gameweaver.assist import as_documents, knowledge_gaps, research, unfamiliar  # noqa: E402
 from gameweaver.intake import intake_turn  # noqa: E402
 from gameweaver.planner import _normalize, create_plan  # noqa: E402
 from gameweaver.rag import retrieve  # noqa: E402
@@ -66,12 +66,12 @@ def run_plan(label, project, members):
     row = {"scenario": label, "genre": project["genre"], "team": len(members), "weeks": project["duration_weeks"]}
     started = time.perf_counter()
     retrieved = retrieve(normalized)
-    gaps = knowledge_gaps(normalized, retrieved, [])
+    gaps = knowledge_gaps(normalized, retrieved, [], members)
     documents, row["research"] = [], None
     if gaps:
         agent, research_started = PlanningAgent.from_env(), time.perf_counter()
         try:
-            found = research(normalized, agent)
+            found = research(normalized, agent, unfamiliar(normalized, members))
         except AIError as exc:
             found, row["research_error"] = [], str(exc)
         row["research"] = {"reasons": gaps, "items": len(found), "https": sum(item["url"].startswith("https://") for item in found),

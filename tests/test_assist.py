@@ -2,7 +2,7 @@ import json
 import unittest
 
 from gameweaver.ai import AIError
-from gameweaver.assist import as_documents, draft, knowledge_gaps, research
+from gameweaver.assist import as_documents, draft, knowledge_gaps, research, unfamiliar
 
 
 class FakeAgent:
@@ -65,6 +65,20 @@ class AssistTests(unittest.TestCase):
         self.assertTrue(knowledge_gaps(own, [], [{"document_type": "research", "project_key": "other"}]), "another project's research does not count")
         document = as_documents([{"title": "풀링", "url": "https://example.com/p", "summary": "적을 재사용"}])[0]
         self.assertEqual(("web-1", "https://example.com/p", "적을 재사용"), (document["source_id"], document["citation"], document["excerpt"]))
+
+    def test_unknown_member_skills_trigger_research_and_are_named_in_the_search(self):
+        project = {"genre": "Roguelike", "engine": "Unity", "mandatory_features": ["Boss Battle", "콤보 전투"]}
+        members = [{"skills": {"Programming": 3, "unity": 3, "Shader": 1}}, {"skills": {"Art": 3, "Blender": 3, "Shader": 2, "C#": 0}}]
+        hits = [{"source_id": "a"}, {"source_id": "b"}]
+        self.assertEqual(["업무 템플릿에 없는 필수 기능: 콤보 전투", "지식에 없는 팀원 기술: Shader, Blender"], knowledge_gaps(project, hits, [], members))
+        self.assertEqual([], knowledge_gaps({**project, "mandatory_features": ["Boss Battle"]}, hits, [], [{"skills": {"Art": 3, "Godot": 1}}]))
+        terms = unfamiliar(project, members)
+        self.assertEqual(["콤보 전투", "Shader", "Blender"], terms, "level-0 skills are not real skills")
+        agent = FakeAgent({"items": []})
+        research(project, agent, terms)
+        self.assertEqual(terms, json.loads(agent.bodies[0]["input"])["unfamiliar_terms"])
+        research(project, agent)
+        self.assertNotIn("unfamiliar_terms", json.loads(agent.bodies[1]["input"]))
 
     def test_gdd_draft_and_bad_input(self):
         self.assertEqual({"title": "GDD", "content": "개요"}, draft("gdd", PLAN, None, FakeAgent({"title": "GDD", "content": "개요"})))

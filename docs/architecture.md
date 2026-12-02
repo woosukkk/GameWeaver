@@ -6,8 +6,8 @@
   │ 계획 만들기·수정 요청 ─► /api/plan, /api/refine  (Accept: application/x-ndjson → 진행 상황을 한 줄씩)
   │                           │
   │                           ├─► 자료 확인: 공개 지식 515건 하이브리드 검색 + 내 문서(FULLTEXT)
-  │                           │      └─ 부족하면(장르·엔진 '기타', 템플릿 없는 필수 기능, 공개 자료 2건 미만)
-  │                           │         웹 검색(OpenAI web_search) → 근거로 바로 사용, 계획 저장 뒤 'AI 수집' 문서로 저장
+  │                           │      └─ 부족하면(장르·엔진 '기타', 템플릿 없는 필수 기능, 지식에 없는 팀원 기술, 공개 자료 2건 미만)
+  │                           │         웹 검색(OpenAI web_search, 모르는 기능·기술 이름을 함께 전달) → 근거로 바로 사용, 계획 저장 뒤 'AI 수집' 문서로 저장
   │                           ├─► Harness Builder (knowledge/의 공통·장르·엔진 지식 → Context·Rule·Tool·Workflow)
   │                           ├─► Planning Agent (OpenAI Responses API, strict JSON Schema, 도구 3개)
   │                           │      search_knowledge · validate_plan · preview_assignment   ↺ 검증 오류로 재작성
