@@ -55,6 +55,8 @@ python app.py                 # http://localhost:8000
 
 [제품 정의](#제품-정의) · [핵심 설계 원칙](#핵심-설계-원칙) · [Dynamic Harness](#dynamic-harness) · [LLM과 일반 코드의 책임 경계](#llm과-일반-코드의-책임-경계) · [구성](#구성) · [실행](#실행) · [명령어](#명령어) · [벤치마크와 성능 측정](#벤치마크와-성능-측정) · [API](#api) · [현재 구현 상태](#현재-구현-상태) · [개발 과정](#개발-과정) · [초기 기획 대비 달라진 점](#초기-기획-대비-달라진-점) · [향후 개선 계획](#향후-개선-계획)
 
+**제출 문서**: [결과 보고서](docs/report/result-report.md) · [시스템 보고서](docs/report/system-report.md) · [화면설계서](docs/report/screen-design.md) · [ERD](docs/report/erd.md) · [시연 영상 대본](docs/report/demo-script.md)
+
 **문서**: [아키텍처](docs/architecture.md) · [기술 검증 기록](docs/technical-validation.md) · [데이터 수집](docs/data-sources.md) · [MVP 범위 검증](docs/mvp-scope-validation.md) · [파일럿 계획](docs/pilot-plan.md) · [벤치마크 결과](docs/benchmarks/)
 
 > 이 README는 실행 안내이자 프로젝트의 기준 기획서입니다. 개발자와 AI 에이전트는 작업 전에 아래 제품 원칙과 책임 경계를 먼저 확인합니다.
