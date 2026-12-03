@@ -33,6 +33,9 @@ def _normalize(payload):
     project.setdefault("available_assets", [])
     project.setdefault("constraints", [])
     project.setdefault("use_ai", False)
+    project.setdefault("ai_coding", False)
+    if not isinstance(project["ai_coding"], bool):
+        raise ValueError("'ai_coding'은 true 또는 false여야 합니다.")
     weeks = project.get("duration_weeks")
     if not isinstance(weeks, int) or not 1 <= weeks <= 52:
         raise ValueError("'duration_weeks'는 1~52 사이의 정수여야 합니다.")
@@ -183,7 +186,21 @@ def _constraints(request, members, tasks):
     return result
 
 
-def _assign(tasks, members, weeks, constraints):
+# shortcut: assumed speed-ups by Programming level (AI coding helps beginners most and can slow experts); a task's measured
+# effort factor from progress records replaces this, so upgrade only if records show a different pattern.
+AI_CODING_FACTORS = ((1, 0.7), (3, 0.85), (5, 1.1))
+
+
+def _ai_coding_speed(project, calibrated):
+    def speed(task, member):
+        if not project.get("ai_coding") or "Programming" not in task["required_skills"] or task["name"] in calibrated:
+            return 1
+        level = member["skills"].get("Programming", 0)
+        return next(factor for top, factor in AI_CODING_FACTORS if level <= top)
+    return speed
+
+
+def _assign(tasks, members, weeks, constraints, speed=lambda task, member: 1):
     capacity = {member["id"]: member["available_hours_per_week"] * weeks for member in members}
     assigned = defaultdict(float)
     member_end = defaultdict(float)
@@ -200,9 +217,14 @@ def _assign(tasks, members, weeks, constraints):
                 score = min(100, score + 30)
             load_ratio = assigned[member["id"]] / capacity[member["id"]]
             rank = score - load_ratio * (30 if constraints["balance"] else 12)
-            end = max(member_end[member["id"]], dependency_end) + task["estimated_hours"] / member["available_hours_per_week"]
-            ranked.append((allowed, remaining >= task["estimated_hours"], end <= weeks, rank, -end, score, member))
-        _, fits, _, _, neg_end, score, chosen = max(ranked, key=lambda item: item[:5])
+            factor = speed(task, member)
+            hours = round(task["estimated_hours"] * factor, 1)
+            end = max(member_end[member["id"]], dependency_end) + hours / member["available_hours_per_week"]
+            ranked.append((allowed, remaining >= hours, end <= weeks, rank, -end, score, factor, member))
+        _, fits, _, _, neg_end, score, factor, chosen = max(ranked, key=lambda item: item[:5])
+        if factor != 1:
+            task["ai_coding"] = {"base_hours": task["estimated_hours"], "factor": factor}
+            task["estimated_hours"] = round(task["estimated_hours"] * factor, 1)
         assigned[chosen["id"]] += task["estimated_hours"]
         member_end[chosen["id"]] = -neg_end
         task_end[task["id"]] = -neg_end
@@ -324,6 +346,7 @@ def create_plan(payload, revision_request="", agent=None, effort_factors=None, s
     configured_model = getattr(agent, "model", None)
     generated = None
     ai_error = "OPENAI_API_KEY가 없어 규칙 기반 계획을 사용했습니다." if project["use_ai"] and not agent else None
+    speed = _ai_coding_speed(project, set(effort_factors or {}))
     retries = max(0, min(2, int(os.getenv("GAMEWEAVER_AI_RETRIES", "2"))))
     for attempt in range(retries + 1 if agent else 1):
         try:
@@ -336,7 +359,7 @@ def create_plan(payload, revision_request="", agent=None, effort_factors=None, s
             for task in tasks:
                 factor = (effort_factors or {}).get(task["name"], 1)
                 task["estimated_hours"] = round(task["estimated_hours"] * factor, 1)
-            assignments, workload = _assign(tasks, members, project["duration_weeks"], _constraints(revision_request, members, tasks))
+            assignments, workload = _assign(tasks, members, project["duration_weeks"], _constraints(revision_request, members, tasks), speed)
             schedule = _schedule(tasks, assignments, members)
             validation = _validate(tasks, assignments, workload, members, project, schedule, {item["source_id"] for item in knowledge_references})
             if validation["valid"] or not agent:
@@ -350,7 +373,7 @@ def create_plan(payload, revision_request="", agent=None, effort_factors=None, s
             for task in tasks:
                 factor = (effort_factors or {}).get(task["name"], 1)
                 task["estimated_hours"] = round(task["estimated_hours"] * factor, 1)
-            assignments, workload = _assign(tasks, members, project["duration_weeks"], _constraints(revision_request, members, tasks))
+            assignments, workload = _assign(tasks, members, project["duration_weeks"], _constraints(revision_request, members, tasks), speed)
             schedule = _schedule(tasks, assignments, members)
             validation = _validate(tasks, assignments, workload, members, project, schedule, {item["source_id"] for item in knowledge_references})
             break

@@ -60,6 +60,7 @@
               <label>외부 제약조건 <small>쉼표로 구분</small><input name="constraints" placeholder="무료 에셋만 사용, 모바일 60 FPS 우선"></label>
             </div>
             <label class="toggle"><input name="useAi" type="checkbox" checked><span>AI 계획 사용</span><small>호출에 실패하면 규칙 기반 계획으로 전환합니다.</small></label>
+            <label class="toggle"><input name="aiCoding" type="checkbox"><span>AI 코딩 도구 사용</span><small>프로그래밍 업무 시간만 담당자 숙련도에 따라 가정으로 조정합니다(입문 −30%, 중급 −15%, 숙련 +10%). 진행 기록이 쌓이면 실측으로 바뀝니다.</small></label>
           </div>
         </details>
       </section>
@@ -76,6 +77,7 @@
       <div class="result-title"><p class="result-breadcrumb">프로젝트 <span>/</span> <span id="view-label">실행 계획</span></p><div class="result-heading"><div><p class="eyebrow">계획 완료 · <span id="ai-mode"></span></p><h2 id="result-name"></h2><p id="result-summary"></p></div><span id="plan-readiness" class="result-live">검토 필요</span></div></div><p id="view-error" class="error" role="alert"></p>
       <section class="view" data-view="plan" aria-label="실행 계획">
       <p id="research-notice" class="notice research-notice" role="status" hidden></p>
+      <p id="ai-coding-notice" class="notice" role="status" hidden></p>
       <div class="metrics" id="metrics"></div>
       <section class="panel next-actions-panel"><div class="panel-title"><div><p class="eyebrow">바로 시작</p><h3>가장 먼저 시작할 작업</h3></div><span>일정과 선행 작업 기준</span></div><div id="next-actions" class="next-actions"></div></section>
       <section id="scope-panel" class="panel scope-panel" aria-labelledby="scope-title" hidden><div class="panel-title"><div><p class="eyebrow">핵심 유지</p><h3 id="scope-title">MVP 범위 축소안</h3></div><span>필수 기능과 선행 작업 보호</span></div><p id="scope-message"></p><div id="scope-content"></div><div class="scope-actions"><button id="apply-scope" type="button" disabled>축소안을 새 버전으로 적용</button><button id="retry-scope" type="button" hidden>다시 불러오기</button><p id="scope-status" role="status" aria-live="polite"></p></div><small>선택 작업 전체를 연기해 계산한 예상치입니다. 기존 계획은 보존하며, 남은 검증 오류와 핵심 게임 루프를 확인한 뒤 확정하세요.</small></section>
@@ -101,5 +103,5 @@
     </section>
     </div>
   </main>
-  <footer>GameWeaver <span>게임 개발팀 업무 분배와 일정</span></footer><script src="/app.js?v=21"></script>
+  <footer>GameWeaver <span>게임 개발팀 업무 분배와 일정</span></footer><script src="/app.js?v=22"></script>
 </body></html>

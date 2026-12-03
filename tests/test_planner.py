@@ -94,6 +94,27 @@ class PlannerTests(unittest.TestCase):
         adjusted_hours = next(task["estimated_hours"] for task in adjusted["tasks"] if task["name"] == "Enemy AI")
         self.assertEqual(normal_hours * 1.5, adjusted_hours)
 
+    def test_ai_coding_assumption_depends_on_programming_level_and_yields_to_measurements(self):
+        def plan(level, ai_coding=True, factors=None):
+            payload = copy.deepcopy(SAMPLE)
+            payload["project"]["ai_coding"] = ai_coding
+            payload["members"][0]["skills"]["Programming"] = level
+            payload["members"][1]["skills"]["Programming"] = level
+            return {task["name"]: task for task in create_plan(payload, effort_factors=factors)["tasks"]}
+        base = plan(4, ai_coding=False)
+        coding = [name for name, task in base.items() if "Programming" in task["required_skills"]]
+        self.assertTrue(coding)
+        name = coding[0]
+        self.assertNotIn("ai_coding", base[name])
+        beginner, expert = plan(1)[name], plan(5)[name]
+        self.assertEqual((0.7, round(base[name]["estimated_hours"] * 0.7, 1)), (beginner["ai_coding"]["factor"], beginner["estimated_hours"]))
+        self.assertEqual(1.1, expert["ai_coding"]["factor"], "experts can be slower with AI coding")
+        other = next(n for n, task in base.items() if "Programming" not in task["required_skills"])
+        self.assertNotIn("ai_coding", plan(1)[other], "non-programming work is not touched")
+        self.assertNotIn("ai_coding", plan(1, factors={name: 1.2})[name], "measured calibration replaces the assumption")
+        with self.assertRaises(ValueError):
+            create_plan({**SAMPLE, "project": {**SAMPLE["project"], "ai_coding": "yes"}})
+
     def test_dependency_cycle_is_rejected(self):
         tasks = [
             {"id": "a", "name": "A", "mandatory": True, "dependencies": ["b"]},

@@ -21,7 +21,7 @@ class WebUITests(unittest.TestCase):
         self.assertIn('담당자·일정 추천', html)
         self.assertIn('@media (prefers-reduced-motion: reduce)', css)
         self.assertNotIn('/styles.css', html)
-        self.assertIn('src="/app.js?v=21"', html)
+        self.assertIn('src="/app.js?v=22"', html)
         self.assertIn('class="planning-progress"', html)
         self.assertIn('class="result-heading"', html)
         self.assertIn('id="document-form"', html)

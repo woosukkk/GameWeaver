@@ -197,7 +197,8 @@ class PlanningAgent:
         # Precomputed so the model sizes the first draft to the team instead of learning it from failed validations.
         capacity = {"duration_weeks": weeks, "total_hours": sum(m["available_hours_per_week"] for m in members) * weeks,
                     "per_member_hours": {m["name"]: m["available_hours_per_week"] * weeks for m in members}}
-        context = {"project": project, "team": members, "team_capacity": capacity, "harness": harness, "revision_request": revision_request,
+        # ai_coding is applied by code after assignment; hiding it keeps the model from shrinking hours twice.
+        context = {"project": {key: value for key, value in project.items() if key != "ai_coding"}, "team": members, "team_capacity": capacity, "harness": harness, "revision_request": revision_request,
                    "previous_validation_errors": validation_errors or [], "similar_completed_projects": similar_cases or [],
                    "project_documents": knowledge_documents or []}
         conversation = [{"role": "user", "content": json.dumps(context, ensure_ascii=False)}]
