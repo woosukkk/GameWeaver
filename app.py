@@ -429,4 +429,5 @@ if __name__ == "__main__":
     print(f"GameWeaver: http://localhost:{port}")
     if os.getenv("OPENAI_API_KEY"):
         threading.Thread(target=warm_retrieval, daemon=True).start()
-    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    # Docker sets GAMEWEAVER_HOST=0.0.0.0; local runs stay on loopback only.
+    ThreadingHTTPServer((os.getenv("GAMEWEAVER_HOST", "127.0.0.1"), port), Handler).serve_forever()

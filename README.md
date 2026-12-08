@@ -42,6 +42,10 @@ Python 3.11 표준 라이브러리 HTTP 서버 · MySQL(연결 풀, 버전형 �
 
 ### 빠른 시작
 
+**Docker로 실행 (MySQL 설치 불필요)**: [Docker Desktop](https://www.docker.com/products/docker-desktop/)을 켠 뒤 `start.bat`을 더블클릭하면 MySQL과 GameWeaver가 함께 실행되고 브라우저가 `http://localhost:8000`으로 열립니다. 종료는 `stop.bat`입니다. AI 계획을 쓰려면 `.env`에 `OPENAI_API_KEY`만 넣으면 되고, 없으면 규칙 기반 계획으로 동작합니다. Docker 이미지는 가벼운 키워드 검색만 씁니다(벡터 검색 라이브러리 미설치).
+
+**직접 실행**:
+
 ```powershell
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env   # OPENAI_API_KEY와 MYSQL_* 값을 입력
