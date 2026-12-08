@@ -1,0 +1,38 @@
+# One-command local run: MySQL + GameWeaver. Start with start.bat (or `docker compose up -d --build`).
+# The DB password below is for this local demo only; the DB port is not published to the host.
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: gameweaver-root
+      MYSQL_DATABASE: gameweaver
+      MYSQL_USER: gameweaver
+      MYSQL_PASSWORD: gameweaver
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-ugameweaver", "-pgameweaver"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  app:
+    build: .
+    env_file:
+      - path: .env          # optional: put OPENAI_API_KEY here for AI planning
+        required: false
+    environment:            # overrides any MYSQL_* values in .env
+      MYSQL_HOST: db
+      MYSQL_PORT: "3306"
+      MYSQL_USER: gameweaver
+      MYSQL_PASSWORD: gameweaver
+      MYSQL_DATABASE: gameweaver
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db-data:

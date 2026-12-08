@@ -1,0 +1,14 @@
+.git
+.github
+.env
+.venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.rag-index*
+.model-cache
+.claude
+handoff
+docs
+tests
+*.docx
