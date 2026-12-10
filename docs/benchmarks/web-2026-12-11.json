@@ -146,7 +146,7 @@
       "good": 100
     }
   ],
-  "production": {
+  "production_before_region_move": {
     "host": "Railway, region iad (US East), 1 replica, measured from Korea 2026-12-11",
     "server_processing_ms": "<1 (http_request log duration_ms)",
     "network": {
@@ -198,5 +198,66 @@
       }
     },
     "not_measured": "signed-in flows and AI plan time (no test account created on production DB)"
+  },
+  "production": {
+    "host": "Railway asia-southeast1-eqsg3a (Singapore), app + MySQL, 1 replica, healthcheck /api/health, measured from Korea 2026-12-11",
+    "load_get_only": [
+      {
+        "name": "GET /",
+        "requests": 200,
+        "concurrency": 10,
+        "rps": 28.8,
+        "median_ms": 255.2,
+        "p95_ms": 341.8,
+        "failures": 0
+      },
+      {
+        "name": "GET /api/health",
+        "requests": 200,
+        "concurrency": 10,
+        "rps": 21.0,
+        "median_ms": 267.2,
+        "p95_ms": 1453.6,
+        "failures": 0
+      },
+      {
+        "name": "GET /knowledge-map.json (gzip 605KB)",
+        "requests": 40,
+        "concurrency": 5,
+        "rps": 6.6,
+        "median_ms": 698.2,
+        "p95_ms": 1092.2,
+        "failures": 0
+      }
+    ],
+    "lighthouse": {
+      "main_desktop": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "main_mobile": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "knowledge_map_desktop": [
+        100,
+        100,
+        100,
+        99
+      ],
+      "order": "accessibility, best_practices, seo, agentic",
+      "knowledge_map_cls": 0.066
+    },
+    "smoke_local": {
+      "ai_plan_seconds": 38.38,
+      "ai_used": true,
+      "valid": true,
+      "tasks": 6,
+      "cited_tasks": 5
+    }
   }
 }

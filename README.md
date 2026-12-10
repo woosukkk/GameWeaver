@@ -44,7 +44,19 @@ Python 3.11 표준 라이브러리 HTTP 서버 · MySQL(연결 풀, 버전형 �
 
 **Docker로 실행 (MySQL 설치 불필요)**: [Docker Desktop](https://www.docker.com/products/docker-desktop/)을 켠 뒤 `start.bat`을 더블클릭하면 MySQL과 GameWeaver가 함께 실행되고 브라우저가 `http://localhost:8000`으로 열립니다. 종료는 `stop.bat`입니다. AI 계획을 쓰려면 `.env`에 `OPENAI_API_KEY`만 넣으면 되고, 없으면 규칙 기반 계획으로 동작합니다. Docker 이미지에는 로컬 실행과 같은 하이브리드 검색(키워드 + E5 벡터)이 들어 있습니다. 빌드할 때 고정 SHA의 E5 모델을 받아 `knowledge/`로 벡터 인덱스를 만들고, 실행 중에는 외부에 접속하지 않습니다. 이미지 크기를 줄이려고 CPU 전용 torch를 쓰며, 첫 빌드는 모델 다운로드 때문에 몇 분 걸립니다. 지식 지도는 `/knowledge-map.html`에서 볼 수 있습니다.
 
-**Railway 배포**: 프로젝트에 MySQL 서비스와 이 저장소를 연결한 앱 서비스를 만들면 `railway.json`에 따라 Dockerfile로 빌드하고 `/api/health`로 헬스체크합니다. 앱 서비스 변수에 `MYSQL_HOST=${{MySQL.MYSQLHOST}}`, `MYSQL_PORT=${{MySQL.MYSQLPORT}}`, `MYSQL_USER=${{MySQL.MYSQLUSER}}`, `MYSQL_PASSWORD=${{MySQL.MYSQLPASSWORD}}`, `MYSQL_DATABASE=${{MySQL.MYSQLDATABASE}}`, `OPENAI_API_KEY`, `APP_ENV=production`을 넣고 공개 도메인을 생성합니다(HTTPS 자동). 배포 후 `/api/health`의 `retrieval`이 `hybrid`면 벡터 검색이 동작하는 것이고, `lexical-fallback:<이유>`면 키워드 검색으로 대체된 것입니다(시작 직후 몇십 초는 `warming`). 앱은 Railway가 주는 `PORT`에서 실행됩니다. 임베딩 모델과 벡터 인덱스는 이미지 안에 있어 볼륨이 필요 없고, 모델을 메모리에 올리므로 RAM 1GB를 넘는 요금제(Hobby 이상)가 필요합니다. 로그인 시도 제한이 프로세스 메모리에 있으므로 복제본(replica)은 1개로 둡니다.
+**Railway 배포** (운영 중: https://gameweaver-production.up.railway.app, 싱가포르 리전): Railway는 `railway.json`(Config as Code)을 2026-12-01부터 읽지 않으므로 설정은 CLI로 합니다. Dockerfile은 자동으로 감지됩니다.
+
+```powershell
+railway init --name gameweaver
+railway add --database mysql
+railway add --service gameweaver --variables 'MYSQL_HOST=${{MySQL.MYSQLHOST}}' --variables 'MYSQL_PORT=${{MySQL.MYSQLPORT}}' --variables 'MYSQL_USER=${{MySQL.MYSQLUSER}}' --variables 'MYSQL_PASSWORD=${{MySQL.MYSQLPASSWORD}}' --variables 'MYSQL_DATABASE=${{MySQL.MYSQLDATABASE}}' --variables 'APP_ENV=production'
+railway scale --service MySQL asia-southeast1-eqsg3a=1 us-west2=0
+railway scale --service gameweaver asia-southeast1-eqsg3a=1 us-west2=0
+railway up --service gameweaver --detach
+railway domain --service gameweaver
+```
+
+리전 별칭(`southeast-asia`)은 기존 리전 항목과 섞일 수 있으니 정확한 ID를 쓰고, 기본 리전이 다르면 `=0` 쪽 이름을 바꿉니다. 헬스체크는 서비스 설정의 Healthcheck Path에 `/api/health`를 넣습니다(또는 공개 API의 `serviceInstanceUpdate`로 `healthcheckPath` 지정). `OPENAI_API_KEY`는 셸 기록에 남지 않게 `railway variable set OPENAI_API_KEY --stdin --service gameweaver`로 넣습니다. 배포 뒤에는 `python scripts/smoke_test.py <주소> [--ai]`로 가입·계획 생성·목록·정리를 한 번에 점검합니다. 앱 서비스 변수에 `MYSQL_HOST=${{MySQL.MYSQLHOST}}`, `MYSQL_PORT=${{MySQL.MYSQLPORT}}`, `MYSQL_USER=${{MySQL.MYSQLUSER}}`, `MYSQL_PASSWORD=${{MySQL.MYSQLPASSWORD}}`, `MYSQL_DATABASE=${{MySQL.MYSQLDATABASE}}`, `OPENAI_API_KEY`, `APP_ENV=production`을 넣고 공개 도메인을 생성합니다(HTTPS 자동). 배포 후 `/api/health`의 `retrieval`이 `hybrid`면 벡터 검색이 동작하는 것이고, `lexical-fallback:<이유>`면 키워드 검색으로 대체된 것입니다(시작 직후 몇십 초는 `warming`). 앱은 Railway가 주는 `PORT`에서 실행됩니다. 임베딩 모델과 벡터 인덱스는 이미지 안에 있어 볼륨이 필요 없고, 모델을 메모리에 올리므로 RAM 1GB를 넘는 요금제(Hobby 이상)가 필요합니다. 로그인 시도 제한이 프로세스 메모리에 있으므로 복제본(replica)은 1개로 둡니다.
 
 **직접 실행**:
 
