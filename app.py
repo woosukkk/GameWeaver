@@ -77,6 +77,10 @@ def _scope_plan_id(path):
 
 
 class Handler(SimpleHTTPRequestHandler):
+    # Fixed types: Windows' registry can map .js to text/plain, which nosniff then refuses to run.
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
+                      ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png"}
+
     def __init__(self, *args, **kwargs):
         self.started_at = time.monotonic()
         self.trace_id = None
@@ -99,6 +103,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")  # no page is meant to be framed; blocks clickjacking of signed-in screens
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        if urlparse(self.path).path.endswith(("/", ".html")):  # pages name versioned assets (app.js?v=N), so they must never be served stale
+            self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
     def _json(self, status, payload, cookies=None):

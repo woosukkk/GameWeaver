@@ -33,9 +33,24 @@ class ScopeAPITests(unittest.TestCase):
                        "keep": [], "reducible": [], "deferred": [{"task_id": "hint", "name": "Hint System"}],
                        "before": {"total_hours": 46}, "after": {"total_hours": 40}}
 
+    def test_static_types_do_not_depend_on_the_os_registry(self):
+        handler = self.app.Handler.__new__(self.app.Handler)
+        for path, expected in (("/app.js", "text/javascript"), ("/ui.css", "text/css"), ("/knowledge-map.json", "application/json"), ("/", "text/html")):
+            with self.subTest(path=path):
+                self.assertEqual(expected, handler.guess_type(path + ("index.html" if path == "/" else "")))
+
+    def test_pages_are_revalidated_so_a_deploy_never_serves_old_asset_versions(self):
+        for path, cached in (("/", False), ("/knowledge-map.html", False), ("/app.js", True)):
+            handler = self.app.Handler.__new__(self.app.Handler)
+            handler.request_version, handler.wfile, handler._headers_buffer, handler.path = "HTTP/1.1", io.BytesIO(), [], path
+            handler._trace_id = Mock(return_value="trace")
+            handler.end_headers()
+            with self.subTest(path=path):
+                self.assertEqual(not cached, "Cache-Control: no-cache" in handler.wfile.getvalue().decode())
+
     def test_every_response_carries_security_headers(self):
         handler = self.app.Handler.__new__(self.app.Handler)
-        handler.request_version, handler.wfile, handler._headers_buffer = "HTTP/1.1", io.BytesIO(), []
+        handler.request_version, handler.wfile, handler._headers_buffer, handler.path = "HTTP/1.1", io.BytesIO(), [], "/api/health"
         handler._trace_id, handler.log_request = Mock(return_value="trace"), Mock()
         handler._json(200, {"status": "ok"})
         sent = handler.wfile.getvalue().decode()

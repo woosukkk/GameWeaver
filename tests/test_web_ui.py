@@ -21,7 +21,11 @@ class WebUITests(unittest.TestCase):
         self.assertIn('담당자·일정 추천', html)
         self.assertIn('@media (prefers-reduced-motion: reduce)', css)
         self.assertNotIn('/styles.css', html)
-        self.assertIn('src="/app.js?v=22"', html)
+        self.assertIn('src="/app.js?v=23"', html)
+        # A signed-in reload must not flash the sign-in form: it starts hidden and is shown only when /api/auth/me says no user.
+        self.assertIn('<main id="auth" class="auth" hidden>', html)
+        self.assertIn("request('/api/auth/me').catch(()=>({user:null}))", js)
+        self.assertIn("if(me.user)showUser(me.user);else authEl.hidden=false", js)
         self.assertIn('class="planning-progress"', html)
         self.assertIn('class="result-heading"', html)
         self.assertIn('id="document-form"', html)
