@@ -33,6 +33,17 @@ class ScopeAPITests(unittest.TestCase):
                        "keep": [], "reducible": [], "deferred": [{"task_id": "hint", "name": "Hint System"}],
                        "before": {"total_hours": 46}, "after": {"total_hours": 40}}
 
+    def test_warm_retrieval_reports_vector_or_fallback_status_for_health(self):
+        cases = (([{"retrieval_method": "hybrid"}], "hybrid"),
+                 ([{"retrieval_method": "lexical-fallback", "retrieval_warning": "index-missing"}], "lexical-fallback:index-missing"))
+        for rows, expected in cases:
+            with self.subTest(expected=expected), patch("gameweaver.rag.retrieve", return_value=rows):
+                self.app.warm_retrieval()
+                self.assertEqual(expected, self.app.RETRIEVAL_STATUS)
+        with patch("gameweaver.rag.retrieve", side_effect=RuntimeError("private")):
+            self.app.warm_retrieval()
+        self.assertEqual("warmup-failed", self.app.RETRIEVAL_STATUS)
+
     def handler(self, payload=None, path="/api/plans/7/scope-reduction"):
         handler = self.app.Handler.__new__(self.app.Handler)
         handler.path = path

@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import secrets
+import sys
 import threading
 import time
 from http.cookies import SimpleCookie
@@ -35,10 +36,11 @@ INTAKE_LIMITER = RateLimiter(limit=40, window_seconds=600)
 ASSIST_LIMITER = RateLimiter(limit=20, window_seconds=600)
 LOGGER = logging.getLogger("gameweaver")
 if not LOGGER.handlers:
-    handler = logging.StreamHandler()
+    handler = logging.StreamHandler(sys.stdout)  # hosts such as Railway label every stderr line as an error
     handler.setFormatter(logging.Formatter("%(message)s"))
     LOGGER.addHandler(handler)
 LOGGER.setLevel(logging.INFO)
+RETRIEVAL_STATUS = "not-started"  # set by warm_retrieval; shown in /api/health so a deploy proves vector search works
 
 
 def effort_factors(payload, user_id):
@@ -48,11 +50,18 @@ def effort_factors(payload, user_id):
 
 def warm_retrieval():
     """Load the semantic encoder at startup; the first load takes ~25s and would otherwise land on the first AI plan."""
+    global RETRIEVAL_STATUS
     from gameweaver.rag import retrieve
+    RETRIEVAL_STATUS = "warming"
     try:
-        retrieve({"name": "warmup", "genre": "Roguelike", "engine": "Unity", "dimension": "2D", "platform": "PC", "goal": "MVP",
+        rows = retrieve({"name": "warmup", "genre": "Roguelike", "engine": "Unity", "dimension": "2D", "platform": "PC", "goal": "MVP",
                   "content_scale": "소규모", "description": "warmup", "mandatory_features": [], "reference_games": [], "use_ai": True})
-    except Exception as exc:  # retrieval falls back to lexical search on its own; warming is best effort
+        # retrieve() never raises on vector failure; it falls back to keywords and names the reason in a warning.
+        warning = rows[0].get("retrieval_warning") if rows else "no-results"
+        RETRIEVAL_STATUS = f"lexical-fallback:{warning}" if warning else rows[0]["retrieval_method"]
+        LOGGER.info(event("retrieval_warmup", status=RETRIEVAL_STATUS))
+    except Exception as exc:  # warming is best effort
+        RETRIEVAL_STATUS = "warmup-failed"
         LOGGER.warning(event("retrieval_warmup_failed", error_type=type(exc).__name__))
 
 
@@ -202,7 +211,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/api/health":
-            return self._json(200, {"status": "ok", "ai_configured": bool(os.getenv("OPENAI_API_KEY"))})
+            return self._json(200, {"status": "ok", "ai_configured": bool(os.getenv("OPENAI_API_KEY")), "retrieval": RETRIEVAL_STATUS})
         if path == "/api/auth/me":
             user = self._user()
             if not user:
