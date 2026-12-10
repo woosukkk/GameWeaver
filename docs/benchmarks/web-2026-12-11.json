@@ -145,5 +145,58 @@
       "unit": "ms",
       "good": 100
     }
-  ]
+  ],
+  "production": {
+    "host": "Railway, region iad (US East), 1 replica, measured from Korea 2026-12-11",
+    "server_processing_ms": "<1 (http_request log duration_ms)",
+    "network": {
+      "tls_handshake_s": 0.23,
+      "health_ttfb_s": 0.63
+    },
+    "load_get_only": [
+      {
+        "name": "GET /",
+        "requests": 200,
+        "concurrency": 10,
+        "rps": 11.9,
+        "median_ms": 509.2,
+        "p95_ms": 1793.6,
+        "failures": 0
+      },
+      {
+        "name": "GET /api/health",
+        "requests": 200,
+        "concurrency": 10,
+        "rps": 15.4,
+        "median_ms": 499.4,
+        "p95_ms": 1463.3,
+        "failures": 0
+      },
+      {
+        "name": "GET /knowledge-map.json (gzip 605KB)",
+        "requests": 40,
+        "concurrency": 5,
+        "rps": 2.7,
+        "median_ms": 918.7,
+        "p95_ms": 3986.4,
+        "failures": 1
+      }
+    ],
+    "lighthouse_desktop": {
+      "main": {
+        "accessibility": 100,
+        "best_practices": 100,
+        "seo": 100,
+        "agentic": 100
+      },
+      "knowledge_map": {
+        "accessibility": 100,
+        "best_practices": 100,
+        "seo": 100,
+        "agentic": 99,
+        "note": "CLS 0.97"
+      }
+    },
+    "not_measured": "signed-in flows and AI plan time (no test account created on production DB)"
+  }
 }
