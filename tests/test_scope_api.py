@@ -33,6 +33,15 @@ class ScopeAPITests(unittest.TestCase):
                        "keep": [], "reducible": [], "deferred": [{"task_id": "hint", "name": "Hint System"}],
                        "before": {"total_hours": 46}, "after": {"total_hours": 40}}
 
+    def test_every_response_carries_security_headers(self):
+        handler = self.app.Handler.__new__(self.app.Handler)
+        handler.request_version, handler.wfile, handler._headers_buffer = "HTTP/1.1", io.BytesIO(), []
+        handler._trace_id, handler.log_request = Mock(return_value="trace"), Mock()
+        handler._json(200, {"status": "ok"})
+        sent = handler.wfile.getvalue().decode()
+        for header in ("X-Content-Type-Options: nosniff", "X-Frame-Options: DENY", "Referrer-Policy: strict-origin-when-cross-origin"):
+            self.assertIn(header, sent)
+
     def test_warm_retrieval_reports_vector_or_fallback_status_for_health(self):
         cases = (([{"retrieval_method": "hybrid"}], "hybrid"),
                  ([{"retrieval_method": "lexical-fallback", "retrieval_warning": "index-missing"}], "lexical-fallback:index-missing"))
