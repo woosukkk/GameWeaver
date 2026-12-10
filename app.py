@@ -425,7 +425,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    port = int(os.getenv("GAMEWEAVER_PORT", "8000"))
+    port = int(os.getenv("GAMEWEAVER_PORT") or os.getenv("PORT") or "8000")  # PORT: injected by Railway and similar hosts
     print(f"GameWeaver: http://localhost:{port}")
     if os.getenv("OPENAI_API_KEY"):
         threading.Thread(target=warm_retrieval, daemon=True).start()

@@ -1,5 +1,5 @@
 {
-  "reviewed_at": "2026-09-17",
+  "reviewed_at": "2026-12-10",
   "sources": [
     {
       "scope": "Unity engine systems",
@@ -46,6 +46,21 @@
       "scope": "iOS build and review workflow",
       "url": "https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-workflow",
       "use": "signing, beta and review workflow tasks"
+    },
+    {
+      "scope": "open-source game issue metadata (7 genres, Godot engine)",
+      "url": "https://docs.github.com/en/rest/issues",
+      "use": "issue titles, labels and links only; repositories mapped to planner genres in scripts/refresh_github_issues.py"
+    },
+    {
+      "scope": "itch.io devlogs by genre and engine (Unity, Unreal Engine, Godot)",
+      "url": "https://itch.io/games/made-with-godot",
+      "use": "public browse and devlog RSS feeds; post titles and links only, no bodies"
+    },
+    {
+      "scope": "Godot and Unreal Engine official forums",
+      "url": "https://forum.godotengine.org",
+      "use": "Discourse latest topics; titles, categories and links only. Also https://forums.unrealengine.com. Unity Discussions refuses automated clients (HTTP 403) and is not collected"
     }
   ]
 }

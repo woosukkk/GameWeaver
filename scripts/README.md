@@ -4,15 +4,26 @@
 
 ## 공개 지식 벡터 인덱스
 
-`python -m pip install -r requirements-rag.txt` 후 `python scripts/build_knowledge_index.py --download-model`을 실행합니다. 공개 JSON·포스트모템 515건만 인덱싱하며 사용자 문서나 DB는 읽지 않습니다. 모델과 인덱스는 `.model-cache/`, `.rag-index/`에 저장합니다. 확정 모델 SHA와 자료 해시는 manifest에 기록합니다. 앱 런타임에서는 다운로드하지 않으며, 오프라인 재빌드는 `--revision <40자리 SHA>`를 사용합니다. 기존의 확인된 인덱스만 교체하며 실패하면 이전 인덱스를 보존합니다. 교체와 복구가 모두 실패한 경우 지정한 인덱스 경로 옆 `*-build-*/previous`에 이전 인덱스가 남습니다.
+`python -m pip install -r requirements-rag.txt` 후 `python scripts/build_knowledge_index.py --download-model`을 실행합니다. `knowledge/documents/*.json`과 포스트모템 TSV만 인덱싱하며 사용자 문서나 DB는 읽지 않습니다. 모델과 인덱스는 `.model-cache/`, `.rag-index/`에 저장합니다. 확정 모델 SHA와 자료 해시는 manifest에 기록합니다. 앱 런타임에서는 다운로드하지 않으며, 오프라인 재빌드는 `--revision <40자리 SHA>`를 사용합니다. 기존의 확인된 인덱스만 교체하며 실패하면 이전 인덱스를 보존합니다. 교체와 복구가 모두 실패한 경우 지정한 인덱스 경로 옆 `*-build-*/previous`에 이전 인덱스가 남습니다.
 
 ## 검색 smoke 진단
 
 같은 가상 프로젝트의 영어·한국어 6쌍을 `python scripts/check_retrieval.py`로 실행합니다. lexical/vector/hybrid마다 동일한 4건 제한으로 기대 source ID의 Hit@4·순위·검색 방식·경고·소요 시간을 JSON으로 출력합니다. 벡터 검색 실패에 따른 lexical fallback은 벡터·하이브리드 성공 점수에 포함하지 않습니다. 개발자가 작성한 작은 진단셋이므로 일반화된 품질 점수나 독립 벤치마크로 사용하지 않습니다.
 
-## GitHub 이슈 메타데이터 갱신
+`--scope`를 붙이면 고정 범위(장르 7 × 엔진 3) 조합마다 같은 일반 질의(한/영 42개)로 검색해, 다른 엔진 자료가 섞인 근거 수, 같은 장르·엔진 커뮤니티 글 비율, 정리 문서 포함 여부, 질의 시간(p50·p95)을 함께 출력합니다. 정답 문서가 없는 범위 적합성 진단입니다. 2026-12-11 결과는 `docs/benchmarks/retrieval-2026-12-11.json`에 있습니다.
 
-`python scripts/refresh_github_issues.py`는 OpenRA, OpenTTD, SuperTuxKart의 최근 공개 이슈에서 제목, 라벨, 상태, 링크만 수집합니다. 이슈 본문은 복제하지 않습니다. 익명 API 제한을 피하려면 선택적으로 `GITHUB_TOKEN`을 설정합니다.
+## 공개 자료 수집 범위
+
+수집 범위는 평가 시나리오가 쓰는 **장르 7개(Action·Platformer·Puzzle·RPG·Simulation·Visual Novel·Roguelike) × 엔진 3개(Unity·Unreal Engine·Godot)**로 고정합니다. 모든 수집기는 제목·태그·링크만 저장하고 본문은 복제하지 않습니다. 레코드의 장르·엔진 태그로 RAG가 프로젝트와 같은 엔진 자료만 고르고 같은 장르 자료에 가점을 줍니다.
+
+- `python scripts/refresh_github_issues.py --pages 3`: 7개 장르 중 하나에 대응하는 오픈소스 게임 저장소와 Godot 엔진 저장소의 이슈 제목·라벨·상태·링크. 저장소별 장르는 스크립트의 `REPOSITORIES`에 적혀 있습니다. 2페이지 이상은 `GITHUB_TOKEN`이 필요합니다.
+- `python scripts/refresh_game_sources.py --itch-pages 2 --forum-pages 30`: itch.io의 "장르 × 제작 엔진" 목록에서 게임을 찾아 개발일지(devlog) RSS의 글 제목을 모으고, Godot·Unreal 공식 포럼(Discourse)의 최신 개발 질문 제목과 카테고리를 모읍니다. 요청 간격은 기본 0.5초입니다. Unity Discussions는 자동 수집을 403으로 거부하므로 수집하지 않고, Unity는 itch.io의 made-with-unity 목록으로 다룹니다.
+
+수집 후 `build_knowledge_index.py`로 인덱스를 다시 만들고, 아래 지식 지도를 다시 생성합니다.
+
+## 지식 지도 (임베딩 분류·시각화)
+
+`python scripts/build_knowledge_map.py`는 인덱스와 같은 E5 모델(manifest의 고정 SHA)로 전체 자료를 임베딩해 `web/knowledge-map.json`을 만듭니다. 이슈·포럼 글은 라벨·카테고리 단어로 먼저 분류하고, 라벨이 없는 글과 개발일지는 분류별 임베딩 중심점과의 코사인 유사도로 가장 가까운 분류에 배정합니다. 라벨이 있는 글을 하나씩 빼고 맞혀 보는 방식(leave-one-out)으로 정확도를 계산하고, 가장 많은 분류 하나로 모두 찍었을 때를 기준선으로 함께 기록합니다. 좌표는 t-SNE(코사인)로 2차원으로 줄인 값입니다. 결과는 앱의 `/knowledge-map.html`에서 볼 수 있고, JSON만 있으면 되므로 RAG 의존성이 없는 Docker 이미지에서도 동작합니다.
 
 ## 가상 사용자(페르소나) 시뮬레이션
 

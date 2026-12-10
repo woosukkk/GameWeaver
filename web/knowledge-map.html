@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GameWeaver가 수집한 게임 개발 자료 8,631건의 임베딩 분류와 유사 자료 지도">
+  <title>지식 지도 — GameWeaver</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237c3aed'/%3E%3Ctext x='16' y='21' font-family='Arial' font-weight='700' font-size='13' fill='white' text-anchor='middle'%3EGW%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="/ui.css?v=29">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="/"><span class="mark" aria-hidden="true">GW</span> GameWeaver</a><div class="account"><a class="nav-link" href="/">계획 화면으로</a></div></header>
+  <main class="map-page">
+    <div class="map-head">
+      <p class="eyebrow">공개 지식 임베딩</p>
+      <h1>수집 자료 임베딩 분포</h1>
+      <p id="map-meta" class="map-meta">불러오는 중…</p>
+    </div>
+    <dl id="map-stats" class="map-stats"></dl>
+    <div class="map-filters" role="toolbar" aria-label="지도 필터">
+      <div id="map-groups" class="map-tabs"></div>
+      <div class="map-selects">
+        <label>엔진 <select id="map-engine"><option value="">전체</option></select></label>
+        <label>장르 <select id="map-genre"><option value="">전체</option></select></label>
+        <label class="map-check"><input id="map-auto" type="checkbox"> 임베딩으로 자동 분류된 자료만</label>
+      </div>
+    </div>
+    <div class="map-body">
+      <section class="panel map-plot" aria-label="임베딩 산점도">
+        <canvas id="map-canvas" aria-describedby="map-caveat"></canvas>
+        <div id="map-tip" class="map-tip" hidden></div>
+        <p id="map-caveat" class="map-caveat">t-SNE 좌표라서 가까운 점끼리 의미가 비슷하다는 것만 보여 줍니다. 축과 군집 사이 거리의 크기에는 의미가 없습니다. 색은 개수 상위 3개 분류이고 나머지는 회색 "기타"입니다. 점을 누르면 의미가 가까운 자료 5건을 선으로 잇고 오른쪽에 보여 줍니다.</p>
+      </section>
+      <div class="map-side">
+      <section id="map-detail" class="panel map-detail" aria-labelledby="detail-title" aria-live="polite" hidden>
+        <div class="panel-title"><div><p class="eyebrow">선택한 자료</p><h2 id="detail-title">의미가 가까운 자료</h2></div><button id="map-clear" type="button">선택 해제</button></div>
+        <div id="map-selected" class="map-selected"></div>
+        <ol id="map-near" class="map-near"></ol>
+        <small>유사도는 원래 384차원 임베딩의 코사인 값입니다. 2D 지도에서의 거리와 다를 수 있습니다.</small>
+      </section>
+      <section class="panel map-legend" aria-labelledby="legend-title">
+        <div class="panel-title"><h2 id="legend-title">분류</h2><span>누르면 해당 분류만 강조</span></div>
+        <div id="map-legend"></div>
+        <ol id="map-list" class="map-list" hidden></ol>
+      </section>
+      </div>
+    </div>
+    <section class="panel map-coverage" aria-labelledby="coverage-title">
+      <div class="panel-title"><h2 id="coverage-title">장르 × 엔진별 자료 수</h2><span>평가 시나리오가 쓰는 장르 7개·엔진 3개로 범위를 고정</span></div>
+      <div class="map-table"><table id="map-coverage"></table></div>
+    </section>
+  </main>
+  <script src="/knowledge-map.js?v=2"></script>
+</body>
+</html>

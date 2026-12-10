@@ -1,0 +1,3458 @@
+{
+  "label": "개발자 작성 smoke 진단이며 독립 벤치마크가 아닙니다.",
+  "project": {
+    "name": "Retrieval diagnostic",
+    "genre": "Puzzle",
+    "platform": "PC",
+    "duration_weeks": 8,
+    "mandatory_features": [],
+    "constraints": []
+  },
+  "limit": 4,
+  "hit_policy": "기대 ID가 상위 4개에 있고 실제 검색 method가 요청 mode와 일치하며 warning이 없을 때만 Hit으로 집계합니다.",
+  "modes": {
+    "lexical": {
+      "queries": 12,
+      "mode_successes": 12,
+      "fallback_queries": 0,
+      "hits_at_4": 6,
+      "hit_at_4": 0.5,
+      "results": [
+        {
+          "engine": "Unity",
+          "language": "en",
+          "query": "save inventory persistence serialization",
+          "expected_source_id": "unity-data",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 215.075,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unity-data",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 215.075
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-rpg-progression",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 215.075
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-268",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 215.075
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-1694824",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 215.075
+            }
+          ]
+        },
+        {
+          "engine": "Unity",
+          "language": "ko",
+          "query": "저장 불러오기 인벤토리 직렬화",
+          "expected_source_id": "unity-data",
+          "expected_rank": null,
+          "expected_present": false,
+          "mode_succeeded": true,
+          "hit_at_4": false,
+          "elapsed_ms": 52.119,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unity-input",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 52.119
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-rule",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 52.119
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-2",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 52.119
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-1829939",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 52.119
+            }
+          ]
+        },
+        {
+          "engine": "Unity",
+          "language": "en",
+          "query": "build profiler performance hardware",
+          "expected_source_id": "unity-build",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 43.368,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unity-build",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 43.368
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-rule",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 43.368
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-168",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 43.368
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-426618",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 43.368
+            }
+          ]
+        },
+        {
+          "engine": "Unity",
+          "language": "ko",
+          "query": "빌드 성능 측정 기기 메모리",
+          "expected_source_id": "unity-build",
+          "expected_rank": null,
+          "expected_present": false,
+          "mode_succeeded": true,
+          "hit_at_4": false,
+          "elapsed_ms": 42.117,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unity-input",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 42.117
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-rule",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 42.117
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-2",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 42.117
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-1829939",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 42.117
+            }
+          ]
+        },
+        {
+          "engine": "Unreal Engine",
+          "language": "en",
+          "query": "behavior blackboard enemy",
+          "expected_source_id": "unreal-ai-save",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 68.815,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unreal-ai-save",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 68.815
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-rule",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 68.815
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-25",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 68.815
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-867014",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 68.815
+            }
+          ]
+        },
+        {
+          "engine": "Unreal Engine",
+          "language": "ko",
+          "query": "적 인공지능 행동 트리 상태 설계",
+          "expected_source_id": "unreal-ai-save",
+          "expected_rank": null,
+          "expected_present": false,
+          "mode_succeeded": true,
+          "hit_at_4": false,
+          "elapsed_ms": 37.062,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unreal-framework",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 37.062
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-rule",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 37.062
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-25",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 37.062
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-134653",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 37.062
+            }
+          ]
+        },
+        {
+          "engine": "Unreal Engine",
+          "language": "en",
+          "query": "package cook stage distribution",
+          "expected_source_id": "unreal-package",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 57.155,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unreal-package",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 57.155
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-rule",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 57.155
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-25",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 57.155
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-1322854",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 57.155
+            }
+          ]
+        },
+        {
+          "engine": "Unreal Engine",
+          "language": "ko",
+          "query": "게임 패키징 배포 준비",
+          "expected_source_id": "unreal-package",
+          "expected_rank": null,
+          "expected_present": false,
+          "mode_succeeded": true,
+          "hit_at_4": false,
+          "elapsed_ms": 39.624,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unreal-framework",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 39.624
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-rule",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 39.624
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-25",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 39.624
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-134653",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 39.624
+            }
+          ]
+        },
+        {
+          "engine": "Godot",
+          "language": "en",
+          "query": "save persistent serialize JSON",
+          "expected_source_id": "godot-save",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 61.597,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "godot-save",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 61.597
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-rule",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 61.597
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-268",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 61.597
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-132794",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 61.597
+            }
+          ]
+        },
+        {
+          "engine": "Godot",
+          "language": "ko",
+          "query": "진행 상황 저장 불러오기",
+          "expected_source_id": "godot-save",
+          "expected_rank": null,
+          "expected_present": false,
+          "mode_succeeded": true,
+          "hit_at_4": false,
+          "elapsed_ms": 38.823,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "godot-scenes",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 38.823
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-rule",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 38.823
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-2",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 38.823
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-1715971",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 38.823
+            }
+          ]
+        },
+        {
+          "engine": "Godot",
+          "language": "en",
+          "query": "export preset profiling memory",
+          "expected_source_id": "godot-export",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 33.427,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "godot-export",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 33.427
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-rule",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 33.427
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-42",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 33.427
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-1715971",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 33.427
+            }
+          ]
+        },
+        {
+          "engine": "Godot",
+          "language": "ko",
+          "query": "내보내기 설정 성능 측정",
+          "expected_source_id": "godot-export",
+          "expected_rank": null,
+          "expected_present": false,
+          "mode_succeeded": true,
+          "hit_at_4": false,
+          "elapsed_ms": 31.291,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "godot-scenes",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 31.291
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-rule",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 31.291
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-2",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 31.291
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-1715971",
+              "method": "lexical",
+              "warning": null,
+              "elapsed_ms": 31.291
+            }
+          ]
+        }
+      ]
+    },
+    "vector": {
+      "queries": 12,
+      "mode_successes": 12,
+      "fallback_queries": 0,
+      "hits_at_4": 12,
+      "hit_at_4": 1.0,
+      "results": [
+        {
+          "engine": "Unity",
+          "language": "en",
+          "query": "save inventory persistence serialization",
+          "expected_source_id": "unity-data",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 17969.003,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unity-data",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 17969.003
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-rpg-progression",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 17969.003
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-61",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 17969.003
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-89384",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 17969.003
+            }
+          ]
+        },
+        {
+          "engine": "Unity",
+          "language": "ko",
+          "query": "저장 불러오기 인벤토리 직렬화",
+          "expected_source_id": "unity-data",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 492.776,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unity-data",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 492.776
+            },
+            {
+              "rank": 2,
+              "source_id": "platform-steam-cloud",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 492.776
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-59",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 492.776
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-363280",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 492.776
+            }
+          ]
+        },
+        {
+          "engine": "Unity",
+          "language": "en",
+          "query": "build profiler performance hardware",
+          "expected_source_id": "unity-build",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 254.635,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unity-build",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 254.635
+            },
+            {
+              "rank": 2,
+              "source_id": "platform-steam-achievements",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 254.635
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-211",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 254.635
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-363280",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 254.635
+            }
+          ]
+        },
+        {
+          "engine": "Unity",
+          "language": "ko",
+          "query": "빌드 성능 측정 기기 메모리",
+          "expected_source_id": "unity-build",
+          "expected_rank": 2,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 250.357,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "genre-platformer-level",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 250.357
+            },
+            {
+              "rank": 2,
+              "source_id": "unity-build",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 250.357
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-59",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 250.357
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-437410",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 250.357
+            }
+          ]
+        },
+        {
+          "engine": "Unreal Engine",
+          "language": "en",
+          "query": "behavior blackboard enemy",
+          "expected_source_id": "unreal-ai-save",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 246.332,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unreal-ai-save",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 246.332
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-action-enemy",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 246.332
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-59",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 246.332
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-524859",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 246.332
+            }
+          ]
+        },
+        {
+          "engine": "Unreal Engine",
+          "language": "ko",
+          "query": "적 인공지능 행동 트리 상태 설계",
+          "expected_source_id": "unreal-ai-save",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 447.444,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unreal-ai-save",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 447.444
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-rule",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 447.444
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-61",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 447.444
+            },
+            {
+              "rank": 4,
+              "source_id": "forum-unreal-engine-2879898",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 447.444
+            }
+          ]
+        },
+        {
+          "engine": "Unreal Engine",
+          "language": "en",
+          "query": "package cook stage distribution",
+          "expected_source_id": "unreal-package",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 310.791,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unreal-package",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 310.791
+            },
+            {
+              "rank": 2,
+              "source_id": "platform-steam-build",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 310.791
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-59",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 310.791
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-757886",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 310.791
+            }
+          ]
+        },
+        {
+          "engine": "Unreal Engine",
+          "language": "ko",
+          "query": "게임 패키징 배포 준비",
+          "expected_source_id": "unreal-package",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 250.727,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unreal-package",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 250.727
+            },
+            {
+              "rank": 2,
+              "source_id": "platform-steam-build",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 250.727
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-59",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 250.727
+            },
+            {
+              "rank": 4,
+              "source_id": "forum-unreal-engine-2879812",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 250.727
+            }
+          ]
+        },
+        {
+          "engine": "Godot",
+          "language": "en",
+          "query": "save persistent serialize JSON",
+          "expected_source_id": "godot-save",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 246.051,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "godot-save",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 246.051
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-vn-save",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 246.051
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-415",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 246.051
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-132794",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 246.051
+            }
+          ]
+        },
+        {
+          "engine": "Godot",
+          "language": "ko",
+          "query": "진행 상황 저장 불러오기",
+          "expected_source_id": "godot-save",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 443.36,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "godot-save",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 443.36
+            },
+            {
+              "rank": 2,
+              "source_id": "platform-steam-cloud",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 443.36
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-59",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 443.36
+            },
+            {
+              "rank": 4,
+              "source_id": "forum-godot-147898",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 443.36
+            }
+          ]
+        },
+        {
+          "engine": "Godot",
+          "language": "en",
+          "query": "export preset profiling memory",
+          "expected_source_id": "godot-export",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 270.736,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "godot-export",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 270.736
+            },
+            {
+              "rank": 2,
+              "source_id": "platform-steam-build",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 270.736
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-59",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 270.736
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-408647",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 270.736
+            }
+          ]
+        },
+        {
+          "engine": "Godot",
+          "language": "ko",
+          "query": "내보내기 설정 성능 측정",
+          "expected_source_id": "godot-export",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 257.491,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "godot-export",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 257.491
+            },
+            {
+              "rank": 2,
+              "source_id": "platform-steam-achievements",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 257.491
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-59",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 257.491
+            },
+            {
+              "rank": 4,
+              "source_id": "forum-godot-147898",
+              "method": "vector",
+              "warning": null,
+              "elapsed_ms": 257.491
+            }
+          ]
+        }
+      ]
+    },
+    "hybrid": {
+      "queries": 12,
+      "mode_successes": 12,
+      "fallback_queries": 0,
+      "hits_at_4": 12,
+      "hit_at_4": 1.0,
+      "results": [
+        {
+          "engine": "Unity",
+          "language": "en",
+          "query": "save inventory persistence serialization",
+          "expected_source_id": "unity-data",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 273.289,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unity-data",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 273.289
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-rpg-progression",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 273.289
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-11",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 273.289
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-435640",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 273.289
+            }
+          ]
+        },
+        {
+          "engine": "Unity",
+          "language": "ko",
+          "query": "저장 불러오기 인벤토리 직렬화",
+          "expected_source_id": "unity-data",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 498.153,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unity-data",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 498.153
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-content",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 498.153
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-11",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 498.153
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-1095055",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 498.153
+            }
+          ]
+        },
+        {
+          "engine": "Unity",
+          "language": "en",
+          "query": "build profiler performance hardware",
+          "expected_source_id": "unity-build",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 312.569,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unity-build",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 312.569
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-content",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 312.569
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-194",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 312.569
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-426618",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 312.569
+            }
+          ]
+        },
+        {
+          "engine": "Unity",
+          "language": "ko",
+          "query": "빌드 성능 측정 기기 메모리",
+          "expected_source_id": "unity-build",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 257.47,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unity-build",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 257.47
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-content",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 257.47
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-11",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 257.47
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-437410",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 257.47
+            }
+          ]
+        },
+        {
+          "engine": "Unreal Engine",
+          "language": "en",
+          "query": "behavior blackboard enemy",
+          "expected_source_id": "unreal-ai-save",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 250.86,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unreal-ai-save",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 250.86
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-action-enemy",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 250.86
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-219",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 250.86
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-912323",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 250.86
+            }
+          ]
+        },
+        {
+          "engine": "Unreal Engine",
+          "language": "ko",
+          "query": "적 인공지능 행동 트리 상태 설계",
+          "expected_source_id": "unreal-ai-save",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 483.223,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unreal-ai-save",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 483.223
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-rule",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 483.223
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-11",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 483.223
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-612664",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 483.223
+            }
+          ]
+        },
+        {
+          "engine": "Unreal Engine",
+          "language": "en",
+          "query": "package cook stage distribution",
+          "expected_source_id": "unreal-package",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 279.199,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unreal-package",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 279.199
+            },
+            {
+              "rank": 2,
+              "source_id": "platform-steam-build",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 279.199
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-269",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 279.199
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-82823",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 279.199
+            }
+          ]
+        },
+        {
+          "engine": "Unreal Engine",
+          "language": "ko",
+          "query": "게임 패키징 배포 준비",
+          "expected_source_id": "unreal-package",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 253.284,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "unreal-package",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 253.284
+            },
+            {
+              "rank": 2,
+              "source_id": "platform-steam-build",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 253.284
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-320",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 253.284
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-579912",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 253.284
+            }
+          ]
+        },
+        {
+          "engine": "Godot",
+          "language": "en",
+          "query": "save persistent serialize JSON",
+          "expected_source_id": "godot-save",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 261.971,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "godot-save",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 261.971
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-vn-save",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 261.971
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-11",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 261.971
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-132794",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 261.971
+            }
+          ]
+        },
+        {
+          "engine": "Godot",
+          "language": "ko",
+          "query": "진행 상황 저장 불러오기",
+          "expected_source_id": "godot-save",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 255.617,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "godot-save",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 255.617
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-rule",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 255.617
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-11",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 255.617
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-408647",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 255.617
+            }
+          ]
+        },
+        {
+          "engine": "Godot",
+          "language": "en",
+          "query": "export preset profiling memory",
+          "expected_source_id": "godot-export",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 440.295,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "godot-export",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 440.295
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-content",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 440.295
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-11",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 440.295
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-408647",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 440.295
+            }
+          ]
+        },
+        {
+          "engine": "Godot",
+          "language": "ko",
+          "query": "내보내기 설정 성능 측정",
+          "expected_source_id": "godot-export",
+          "expected_rank": 1,
+          "expected_present": true,
+          "mode_succeeded": true,
+          "hit_at_4": true,
+          "elapsed_ms": 251.464,
+          "rows": [
+            {
+              "rank": 1,
+              "source_id": "godot-export",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 251.464
+            },
+            {
+              "rank": 2,
+              "source_id": "genre-puzzle-content",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 251.464
+            },
+            {
+              "rank": 3,
+              "source_id": "gas2022-11",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 251.464
+            },
+            {
+              "rank": 4,
+              "source_id": "itch-devlog-1543116",
+              "method": "hybrid",
+              "warning": null,
+              "elapsed_ms": 251.464
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "scope": {
+    "label": "장르 7 x 엔진 3 x 질의 2(한/영) 고정 범위 진단. 정답 문서가 없는 범위 적합성 측정입니다.",
+    "modes": {
+      "lexical": {
+        "queries": 42,
+        "off_engine_rows": 0,
+        "with_community": 42,
+        "community_in_scope": 42,
+        "community_rows": 42,
+        "with_curated_scope_note": 42,
+        "latency_ms": {
+          "p50": 79.7,
+          "p95": 101.6,
+          "max": 337.8
+        },
+        "results": [
+          {
+            "genre": "Action",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-action-combat",
+              "gas2022-85",
+              "itch-devlog-990785"
+            ]
+          },
+          {
+            "genre": "Action",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-action-combat",
+              "gas2022-99",
+              "itch-devlog-750583"
+            ]
+          },
+          {
+            "genre": "Action",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-action-combat",
+              "gas2022-99",
+              "itch-devlog-630090"
+            ]
+          },
+          {
+            "genre": "Action",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-action-combat",
+              "gas2022-99",
+              "itch-devlog-243943"
+            ]
+          },
+          {
+            "genre": "Action",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-action-combat",
+              "gas2022-85",
+              "itch-devlog-1715971"
+            ]
+          },
+          {
+            "genre": "Action",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-action-combat",
+              "gas2022-99",
+              "itch-devlog-1715971"
+            ]
+          },
+          {
+            "genre": "Platformer",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-platformer-movement",
+              "gas2022-27",
+              "itch-devlog-1280108"
+            ]
+          },
+          {
+            "genre": "Platformer",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-platformer-movement",
+              "gas2022-99",
+              "itch-devlog-1280108"
+            ]
+          },
+          {
+            "genre": "Platformer",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-platformer-movement",
+              "gas2022-99",
+              "itch-devlog-1771335"
+            ]
+          },
+          {
+            "genre": "Platformer",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-platformer-movement",
+              "gas2022-99",
+              "itch-devlog-136343"
+            ]
+          },
+          {
+            "genre": "Platformer",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-platformer-movement",
+              "gas2022-27",
+              "itch-devlog-1664636"
+            ]
+          },
+          {
+            "genre": "Platformer",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-platformer-movement",
+              "gas2022-99",
+              "itch-devlog-792083"
+            ]
+          },
+          {
+            "genre": "Puzzle",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-puzzle-rule",
+              "gas2022-85",
+              "itch-devlog-1829939"
+            ]
+          },
+          {
+            "genre": "Puzzle",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-puzzle-rule",
+              "gas2022-99",
+              "itch-devlog-671180"
+            ]
+          },
+          {
+            "genre": "Puzzle",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-puzzle-rule",
+              "gas2022-85",
+              "itch-devlog-134653"
+            ]
+          },
+          {
+            "genre": "Puzzle",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-puzzle-rule",
+              "gas2022-99",
+              "itch-devlog-274089"
+            ]
+          },
+          {
+            "genre": "Puzzle",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-puzzle-rule",
+              "gas2022-85",
+              "itch-devlog-1715971"
+            ]
+          },
+          {
+            "genre": "Puzzle",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-puzzle-rule",
+              "gas2022-99",
+              "itch-devlog-1715971"
+            ]
+          },
+          {
+            "genre": "RPG",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-rpg-progression",
+              "gas2022-27",
+              "itch-devlog-1773705"
+            ]
+          },
+          {
+            "genre": "RPG",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-rpg-progression",
+              "gas2022-99",
+              "itch-devlog-47395"
+            ]
+          },
+          {
+            "genre": "RPG",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-rpg-progression",
+              "gas2022-99",
+              "itch-devlog-787762"
+            ]
+          },
+          {
+            "genre": "RPG",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-rpg-progression",
+              "gas2022-99",
+              "itch-devlog-946289"
+            ]
+          },
+          {
+            "genre": "RPG",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-rpg-progression",
+              "gas2022-27",
+              "itch-devlog-1768787"
+            ]
+          },
+          {
+            "genre": "RPG",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-rpg-progression",
+              "gas2022-99",
+              "itch-devlog-1768787"
+            ]
+          },
+          {
+            "genre": "Simulation",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-simulation-core",
+              "gas2022-27",
+              "itch-devlog-1829939"
+            ]
+          },
+          {
+            "genre": "Simulation",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-simulation-core",
+              "gas2022-99",
+              "itch-devlog-1829939"
+            ]
+          },
+          {
+            "genre": "Simulation",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-simulation-core",
+              "gas2022-99",
+              "itch-devlog-174413"
+            ]
+          },
+          {
+            "genre": "Simulation",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-simulation-core",
+              "gas2022-99",
+              "itch-devlog-174413"
+            ]
+          },
+          {
+            "genre": "Simulation",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-simulation-core",
+              "gas2022-27",
+              "itch-devlog-1845517"
+            ]
+          },
+          {
+            "genre": "Simulation",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-simulation-core",
+              "gas2022-99",
+              "itch-devlog-1795451"
+            ]
+          },
+          {
+            "genre": "Visual Novel",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-vn-dialogue",
+              "unity-input",
+              "gas2022-3",
+              "itch-devlog-1002661"
+            ]
+          },
+          {
+            "genre": "Visual Novel",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-vn-dialogue",
+              "gas2022-99",
+              "itch-devlog-671180"
+            ]
+          },
+          {
+            "genre": "Visual Novel",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-vn-dialogue",
+              "gas2022-99",
+              "itch-devlog-99562"
+            ]
+          },
+          {
+            "genre": "Visual Novel",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-vn-dialogue",
+              "gas2022-99",
+              "itch-devlog-720561"
+            ]
+          },
+          {
+            "genre": "Visual Novel",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-vn-dialogue",
+              "godot-scenes",
+              "gas2022-3",
+              "itch-devlog-960563"
+            ]
+          },
+          {
+            "genre": "Visual Novel",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-vn-dialogue",
+              "gas2022-99",
+              "itch-devlog-1564613"
+            ]
+          },
+          {
+            "genre": "Roguelike",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-roguelike-loop",
+              "gas2022-27",
+              "itch-devlog-420295"
+            ]
+          },
+          {
+            "genre": "Roguelike",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-roguelike-loop",
+              "unity-input",
+              "gas2022-99",
+              "itch-devlog-420295"
+            ]
+          },
+          {
+            "genre": "Roguelike",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-roguelike-loop",
+              "gas2022-99",
+              "itch-devlog-104976"
+            ]
+          },
+          {
+            "genre": "Roguelike",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-roguelike-loop",
+              "gas2022-99",
+              "itch-devlog-946289"
+            ]
+          },
+          {
+            "genre": "Roguelike",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-roguelike-loop",
+              "gas2022-27",
+              "itch-devlog-1649332"
+            ]
+          },
+          {
+            "genre": "Roguelike",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-roguelike-loop",
+              "godot-scenes",
+              "gas2022-99",
+              "itch-devlog-1649332"
+            ]
+          }
+        ]
+      },
+      "vector": {
+        "queries": 42,
+        "off_engine_rows": 0,
+        "with_community": 42,
+        "community_in_scope": 37,
+        "community_rows": 42,
+        "with_curated_scope_note": 42,
+        "latency_ms": {
+          "p50": 270.3,
+          "p95": 474.2,
+          "max": 487.8
+        },
+        "results": [
+          {
+            "genre": "Action",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-action-enemy",
+              "gas2022-212",
+              "github-teeworlds-teeworlds-3271"
+            ]
+          },
+          {
+            "genre": "Action",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-roguelike-loop",
+              "gas2022-80",
+              "itch-devlog-660584"
+            ]
+          },
+          {
+            "genre": "Action",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-platformer-movement",
+              "unreal-framework",
+              "gas2022-59",
+              "forum-unreal-engine-2879812"
+            ]
+          },
+          {
+            "genre": "Action",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-roguelike-loop",
+              "unreal-framework",
+              "gas2022-80",
+              "itch-devlog-757886"
+            ]
+          },
+          {
+            "genre": "Action",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-platformer-movement",
+              "gas2022-212",
+              "itch-devlog-654254"
+            ]
+          },
+          {
+            "genre": "Action",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-roguelike-loop",
+              "gas2022-80",
+              "itch-devlog-1660288"
+            ]
+          },
+          {
+            "genre": "Platformer",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 0,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-platformer-movement",
+              "unity-input",
+              "gas2022-212",
+              "github-teeworlds-teeworlds-3271"
+            ]
+          },
+          {
+            "genre": "Platformer",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-roguelike-loop",
+              "gas2022-80",
+              "itch-devlog-660584"
+            ]
+          },
+          {
+            "genre": "Platformer",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-platformer-movement",
+              "unreal-package",
+              "gas2022-59",
+              "forum-unreal-engine-2879489"
+            ]
+          },
+          {
+            "genre": "Platformer",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-package",
+              "genre-roguelike-loop",
+              "gas2022-80",
+              "itch-devlog-757886"
+            ]
+          },
+          {
+            "genre": "Platformer",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-platformer-movement",
+              "gas2022-212",
+              "itch-devlog-654254"
+            ]
+          },
+          {
+            "genre": "Platformer",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-roguelike-loop",
+              "gas2022-80",
+              "itch-devlog-1660288"
+            ]
+          },
+          {
+            "genre": "Puzzle",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 0,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-puzzle-content",
+              "unity-input",
+              "gas2022-59",
+              "github-teeworlds-teeworlds-3271"
+            ]
+          },
+          {
+            "genre": "Puzzle",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-roguelike-loop",
+              "gas2022-80",
+              "itch-devlog-660584"
+            ]
+          },
+          {
+            "genre": "Puzzle",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-puzzle-content",
+              "unreal-framework",
+              "gas2022-59",
+              "forum-unreal-engine-2879812"
+            ]
+          },
+          {
+            "genre": "Puzzle",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-roguelike-loop",
+              "unreal-framework",
+              "gas2022-80",
+              "itch-devlog-550855"
+            ]
+          },
+          {
+            "genre": "Puzzle",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-puzzle-content",
+              "gas2022-59",
+              "itch-devlog-340711"
+            ]
+          },
+          {
+            "genre": "Puzzle",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-roguelike-loop",
+              "gas2022-80",
+              "itch-devlog-130897"
+            ]
+          },
+          {
+            "genre": "RPG",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 0,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-roguelike-loop",
+              "unity-input",
+              "gas2022-212",
+              "github-teeworlds-teeworlds-3271"
+            ]
+          },
+          {
+            "genre": "RPG",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-roguelike-loop",
+              "gas2022-80",
+              "itch-devlog-660584"
+            ]
+          },
+          {
+            "genre": "RPG",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-platformer-movement",
+              "gas2022-59",
+              "forum-unreal-engine-2879812"
+            ]
+          },
+          {
+            "genre": "RPG",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-roguelike-loop",
+              "unreal-framework",
+              "gas2022-80",
+              "itch-devlog-757886"
+            ]
+          },
+          {
+            "genre": "RPG",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-roguelike-loop",
+              "gas2022-212",
+              "itch-devlog-1704345"
+            ]
+          },
+          {
+            "genre": "RPG",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-roguelike-loop",
+              "gas2022-80",
+              "itch-devlog-1660288"
+            ]
+          },
+          {
+            "genre": "Simulation",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 0,
+            "curated_scope": true,
+            "source_ids": [
+              "platform-steam-build",
+              "genre-platformer-movement",
+              "gas2022-59",
+              "github-teeworlds-teeworlds-3271"
+            ]
+          },
+          {
+            "genre": "Simulation",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-roguelike-loop",
+              "gas2022-80",
+              "itch-devlog-1697918"
+            ]
+          },
+          {
+            "genre": "Simulation",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-platformer-movement",
+              "gas2022-59",
+              "forum-unreal-engine-2879489"
+            ]
+          },
+          {
+            "genre": "Simulation",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-roguelike-loop",
+              "gas2022-80",
+              "itch-devlog-929478"
+            ]
+          },
+          {
+            "genre": "Simulation",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "platform-steam-build",
+              "gas2022-354",
+              "itch-devlog-1771092"
+            ]
+          },
+          {
+            "genre": "Simulation",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-roguelike-loop",
+              "gas2022-80",
+              "itch-devlog-1660288"
+            ]
+          },
+          {
+            "genre": "Visual Novel",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 0,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-action-enemy",
+              "unity-input",
+              "gas2022-59",
+              "github-teeworlds-teeworlds-3271"
+            ]
+          },
+          {
+            "genre": "Visual Novel",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-roguelike-loop",
+              "gas2022-80",
+              "itch-devlog-660584"
+            ]
+          },
+          {
+            "genre": "Visual Novel",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-action-enemy",
+              "gas2022-59",
+              "forum-unreal-engine-2879812"
+            ]
+          },
+          {
+            "genre": "Visual Novel",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-roguelike-loop",
+              "unreal-framework",
+              "gas2022-80",
+              "itch-devlog-720561"
+            ]
+          },
+          {
+            "genre": "Visual Novel",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-roguelike-loop",
+              "gas2022-59",
+              "itch-devlog-1704345"
+            ]
+          },
+          {
+            "genre": "Visual Novel",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-roguelike-loop",
+              "gas2022-80",
+              "itch-devlog-375089"
+            ]
+          },
+          {
+            "genre": "Roguelike",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-roguelike-loop",
+              "unity-input",
+              "gas2022-59",
+              "itch-devlog-385505"
+            ]
+          },
+          {
+            "genre": "Roguelike",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-roguelike-loop",
+              "unity-input",
+              "gas2022-106",
+              "itch-devlog-554858"
+            ]
+          },
+          {
+            "genre": "Roguelike",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-roguelike-loop",
+              "unreal-framework",
+              "gas2022-59",
+              "forum-unreal-engine-2879489"
+            ]
+          },
+          {
+            "genre": "Roguelike",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-roguelike-loop",
+              "unreal-framework",
+              "gas2022-59",
+              "itch-devlog-1471928"
+            ]
+          },
+          {
+            "genre": "Roguelike",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-roguelike-loop",
+              "gas2022-59",
+              "itch-devlog-654254"
+            ]
+          },
+          {
+            "genre": "Roguelike",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-roguelike-loop",
+              "godot-scenes",
+              "gas2022-106",
+              "itch-devlog-856856"
+            ]
+          }
+        ]
+      },
+      "hybrid": {
+        "queries": 42,
+        "off_engine_rows": 0,
+        "with_community": 42,
+        "community_in_scope": 42,
+        "community_rows": 42,
+        "with_curated_scope_note": 42,
+        "latency_ms": {
+          "p50": 270.8,
+          "p95": 483.5,
+          "max": 523.4
+        },
+        "results": [
+          {
+            "genre": "Action",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-action-enemy",
+              "gas2022-243",
+              "itch-devlog-447547"
+            ]
+          },
+          {
+            "genre": "Action",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-action-enemy",
+              "gas2022-85",
+              "itch-devlog-1836738"
+            ]
+          },
+          {
+            "genre": "Action",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-platformer-movement",
+              "gas2022-85",
+              "itch-devlog-291153"
+            ]
+          },
+          {
+            "genre": "Action",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-roguelike-loop",
+              "gas2022-85",
+              "itch-devlog-291153"
+            ]
+          },
+          {
+            "genre": "Action",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-action-enemy",
+              "gas2022-243",
+              "itch-devlog-1482077"
+            ]
+          },
+          {
+            "genre": "Action",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-action-combat",
+              "gas2022-99",
+              "itch-devlog-1824915"
+            ]
+          },
+          {
+            "genre": "Platformer",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-platformer-movement",
+              "unity-input",
+              "gas2022-243",
+              "itch-devlog-447547"
+            ]
+          },
+          {
+            "genre": "Platformer",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-roguelike-loop",
+              "gas2022-82",
+              "itch-devlog-673110"
+            ]
+          },
+          {
+            "genre": "Platformer",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-platformer-movement",
+              "unreal-package",
+              "gas2022-13",
+              "itch-devlog-757886"
+            ]
+          },
+          {
+            "genre": "Platformer",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-package",
+              "genre-roguelike-loop",
+              "gas2022-85",
+              "itch-devlog-757886"
+            ]
+          },
+          {
+            "genre": "Platformer",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-platformer-movement",
+              "gas2022-313",
+              "itch-devlog-654254"
+            ]
+          },
+          {
+            "genre": "Platformer",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-roguelike-loop",
+              "gas2022-82",
+              "itch-devlog-295619"
+            ]
+          },
+          {
+            "genre": "Puzzle",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-puzzle-content",
+              "unity-input",
+              "gas2022-85",
+              "itch-devlog-1466820"
+            ]
+          },
+          {
+            "genre": "Puzzle",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-roguelike-loop",
+              "gas2022-85",
+              "itch-devlog-106111"
+            ]
+          },
+          {
+            "genre": "Puzzle",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-puzzle-content",
+              "unreal-framework",
+              "gas2022-85",
+              "itch-devlog-84426"
+            ]
+          },
+          {
+            "genre": "Puzzle",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-roguelike-loop",
+              "gas2022-85",
+              "itch-devlog-157409"
+            ]
+          },
+          {
+            "genre": "Puzzle",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-puzzle-content",
+              "gas2022-397",
+              "itch-devlog-1543116"
+            ]
+          },
+          {
+            "genre": "Puzzle",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-roguelike-loop",
+              "gas2022-82",
+              "itch-devlog-1543116"
+            ]
+          },
+          {
+            "genre": "RPG",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-rpg-progression",
+              "gas2022-313",
+              "itch-devlog-189022"
+            ]
+          },
+          {
+            "genre": "RPG",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-roguelike-loop",
+              "gas2022-83",
+              "itch-devlog-206270"
+            ]
+          },
+          {
+            "genre": "RPG",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-platformer-movement",
+              "gas2022-85",
+              "itch-devlog-362687"
+            ]
+          },
+          {
+            "genre": "RPG",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-roguelike-loop",
+              "unreal-framework",
+              "gas2022-83",
+              "itch-devlog-759225"
+            ]
+          },
+          {
+            "genre": "RPG",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-roguelike-loop",
+              "gas2022-313",
+              "itch-devlog-1543116"
+            ]
+          },
+          {
+            "genre": "RPG",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-roguelike-loop",
+              "gas2022-82",
+              "itch-devlog-1768787"
+            ]
+          },
+          {
+            "genre": "Simulation",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-simulation-core",
+              "gas2022-243",
+              "itch-devlog-1832352"
+            ]
+          },
+          {
+            "genre": "Simulation",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-simulation-ui",
+              "gas2022-99",
+              "itch-devlog-1844128"
+            ]
+          },
+          {
+            "genre": "Simulation",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-platformer-movement",
+              "gas2022-13",
+              "itch-devlog-87664"
+            ]
+          },
+          {
+            "genre": "Simulation",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-roguelike-loop",
+              "gas2022-99",
+              "itch-devlog-983641"
+            ]
+          },
+          {
+            "genre": "Simulation",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "platform-steam-build",
+              "gas2022-313",
+              "itch-devlog-1145479"
+            ]
+          },
+          {
+            "genre": "Simulation",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-roguelike-loop",
+              "gas2022-99",
+              "itch-devlog-1417306"
+            ]
+          },
+          {
+            "genre": "Visual Novel",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-vn-save",
+              "gas2022-243",
+              "itch-devlog-111649"
+            ]
+          },
+          {
+            "genre": "Visual Novel",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unity-input",
+              "genre-vn-save",
+              "gas2022-83",
+              "itch-devlog-1686354"
+            ]
+          },
+          {
+            "genre": "Visual Novel",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-action-enemy",
+              "gas2022-13",
+              "itch-devlog-897541"
+            ]
+          },
+          {
+            "genre": "Visual Novel",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "unreal-framework",
+              "genre-roguelike-loop",
+              "gas2022-83",
+              "itch-devlog-720561"
+            ]
+          },
+          {
+            "genre": "Visual Novel",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-vn-save",
+              "gas2022-397",
+              "itch-devlog-879386"
+            ]
+          },
+          {
+            "genre": "Visual Novel",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-vn-save",
+              "gas2022-82",
+              "itch-devlog-406612"
+            ]
+          },
+          {
+            "genre": "Roguelike",
+            "engine": "Unity",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-roguelike-loop",
+              "unity-input",
+              "gas2022-85",
+              "itch-devlog-625476"
+            ]
+          },
+          {
+            "genre": "Roguelike",
+            "engine": "Unity",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-roguelike-loop",
+              "unity-input",
+              "gas2022-194",
+              "itch-devlog-383667"
+            ]
+          },
+          {
+            "genre": "Roguelike",
+            "engine": "Unreal Engine",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-roguelike-loop",
+              "unreal-framework",
+              "gas2022-320",
+              "itch-devlog-661699"
+            ]
+          },
+          {
+            "genre": "Roguelike",
+            "engine": "Unreal Engine",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-roguelike-loop",
+              "unreal-framework",
+              "gas2022-269",
+              "itch-devlog-136447"
+            ]
+          },
+          {
+            "genre": "Roguelike",
+            "engine": "Godot",
+            "language": "ko",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "godot-scenes",
+              "genre-roguelike-loop",
+              "gas2022-397",
+              "itch-devlog-654254"
+            ]
+          },
+          {
+            "genre": "Roguelike",
+            "engine": "Godot",
+            "language": "en",
+            "off_engine": 0,
+            "community": 1,
+            "community_in_scope": 1,
+            "curated_scope": true,
+            "source_ids": [
+              "genre-roguelike-loop",
+              "godot-scenes",
+              "gas2022-82",
+              "itch-devlog-654254"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

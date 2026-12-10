@@ -43,24 +43,36 @@ class FakeClient:
     opened = []
     points = None
 
-    def __init__(self, path):
-        self.path, self.closed = Path(path), False
-        self.path.mkdir(parents=True, exist_ok=True)
+    def __init__(self, path=None, location=None):
+        self.path, self.closed, self.memory = (Path(path) if path else None), False, None
+        if self.path:
+            self.path.mkdir(parents=True, exist_ok=True)
         self.opened.append(self)
 
     def create_collection(self, *args, **kwargs):
         pass
 
     def upload_points(self, collection, points):
-        (self.path / "records.json").write_text(json.dumps([point.payload for point in points]), encoding="utf-8")
+        rows = [{"id": point.id, "vector": list(point.vector), "payload": point.payload} for point in points]
+        if self.path:
+            (self.path / "records.json").write_text(json.dumps(rows), encoding="utf-8")
+        else:
+            self.memory = rows
+
+    def _rows(self):
+        return self.memory if self.path is None else json.loads((self.path / "records.json").read_text(encoding="utf-8"))
 
     def count(self, *args, **kwargs):
-        records = json.loads((self.path / "records.json").read_text(encoding="utf-8"))
-        return SimpleNamespace(count=len(records))
+        return SimpleNamespace(count=len(self._rows()))
+
+    def scroll(self, collection, limit, offset=None, **kwargs):
+        start, rows = offset or 0, self._rows()
+        batch = [SimpleNamespace(**row) for row in rows[start:start + limit]]
+        return batch, (start + limit if start + limit < len(rows) else None)
 
     def query_points(self, **kwargs):
-        records = json.loads((self.path / "records.json").read_text(encoding="utf-8"))
-        points = self.points if self.points is not None else [SimpleNamespace(payload=row, score=1.0) for row in records]
+        points = self.points if self.points is not None else [SimpleNamespace(payload=row["payload"], score=1.0)
+                                                              for row in self._rows()]
         return SimpleNamespace(points=points)
 
     def close(self):
@@ -107,11 +119,11 @@ class SemanticSearchTests(unittest.TestCase):
 
     def test_build_publishes_only_public_corpus_and_pinned_manifest(self):
         manifest = self.build()
-        self.assertEqual(515, manifest["record_count"])
+        self.assertEqual(len(self.records), manifest["record_count"])
         self.assertEqual(REVISION, manifest["model_revision"])
         self.assertEqual(self.cache, (self.index / manifest["model_cache"]).resolve())
         self.assertEqual(self.ids, set(self.rank()))
-        self.assertTrue(all(client.closed for client in FakeClient.opened))
+        self.assertTrue(all(client.closed for client in FakeClient.opened if client.path))  # disk handles only; the in-memory copy stays
         self.assertTrue(all(text.startswith("passage: ") for text in self.encoder.inputs[0][0]))
         self.assertFalse(any("private project query" in path.read_text(encoding="utf-8")
                              for path in self.index.rglob("*.json")))
@@ -122,7 +134,8 @@ class SemanticSearchTests(unittest.TestCase):
             results = list(executor.map(lambda _: self.rank(), range(2)))
         self.assertEqual(results[0], results[1])
         self.assertEqual(1, search.load_encoder.call_count)
-        self.assertTrue(all(client.closed for client in FakeClient.opened))
+        self.assertEqual(1, sum(client.path is None for client in FakeClient.opened))  # stored vectors copied to memory once
+        self.assertTrue(all(client.closed for client in FakeClient.opened if client.path))  # disk handles only; the in-memory copy stays
         self.assertEqual(["query: private project query"], self.encoder.inputs[-1][0])
 
     def test_missing_and_corrupt_manifest_fail_with_safe_codes(self):
@@ -172,14 +185,14 @@ class SemanticSearchTests(unittest.TestCase):
             with self.subTest(size=len(points)), patch.object(FakeClient, "points", points):
                 with self.assertRaisesRegex(search.SemanticUnavailable, "^index-payload-invalid$"):
                     self.rank()
-        self.assertTrue(all(client.closed for client in FakeClient.opened))
+        self.assertTrue(all(client.closed for client in FakeClient.opened if client.path))  # disk handles only; the in-memory copy stays
 
     def test_invalid_query_vector_closes_storage(self):
         self.build()
         with patch.object(self.encoder, "encode", return_value=Vectors([Vector([float("nan")])])):
             with self.assertRaisesRegex(search.SemanticUnavailable, "^query-vector-invalid$"):
                 self.rank()
-        self.assertTrue(FakeClient.opened[-1].closed)
+        self.assertTrue(all(client.closed for client in FakeClient.opened if client.path))
 
     def test_network_paths_are_rejected_without_opening_dependencies(self):
         for path in ("//server/share/index", "\\\\server\\share\\index"):
@@ -283,7 +296,7 @@ class SemanticSearchTests(unittest.TestCase):
                 self.build()
         saved = list(self.root.glob("knowledge-build-*/previous/manifest.json"))
         self.assertEqual(1, len(saved))
-        self.assertEqual(515, json.loads(saved[0].read_text(encoding="utf-8"))["record_count"])
+        self.assertEqual(len(self.records), json.loads(saved[0].read_text(encoding="utf-8"))["record_count"])
 
     def test_corpus_change_during_build_is_not_published(self):
         with patch.object(builder, "public_corpus", side_effect=[(self.records, self.fingerprint), (self.records, "changed")]):
