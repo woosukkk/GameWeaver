@@ -1,0 +1,263 @@
+{
+  "measured_at": "2026-12-11",
+  "environment": "로컬 Windows 11 · Python 표준 서버 · 로컬 MySQL · 12-11 재측정: 검색(공개 자료 8,631건)·Lighthouse(메인·지식 지도). 부하·페이지 로드·그 밖의 화면 Lighthouse는 12-02 값",
+  "lighthouse": [
+    {
+      "page": "로그인 (고치기 전)",
+      "stage": "before",
+      "accessibility": 98,
+      "best_practices": 96,
+      "seo": 100
+    },
+    {
+      "page": "로그인",
+      "stage": "after",
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100
+    },
+    {
+      "page": "프로젝트 설계",
+      "stage": "after",
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100
+    },
+    {
+      "page": "실행 계획",
+      "stage": "after",
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100
+    },
+    {
+      "page": "업무와 일정",
+      "stage": "after",
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100
+    },
+    {
+      "page": "진행 기록",
+      "stage": "after",
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100
+    },
+    {
+      "page": "근거와 문서",
+      "stage": "after",
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100
+    },
+    {
+      "page": "지식 지도 (고치기 전)",
+      "stage": "before",
+      "accessibility": 98,
+      "best_practices": 96,
+      "seo": 90
+    },
+    {
+      "page": "지식 지도",
+      "stage": "after",
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100
+    },
+    {
+      "page": "지식 지도 (모바일)",
+      "stage": "after",
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100
+    }
+  ],
+  "load_test": [
+    {
+      "request": "정적 화면 GET /",
+      "concurrency": 20,
+      "before_rps": 288.2,
+      "before_ms": 8.0,
+      "after_rps": 288.6,
+      "after_ms": 10.1
+    },
+    {
+      "request": "최근 계획 GET /api/projects",
+      "concurrency": 10,
+      "before_rps": 8.6,
+      "before_ms": 1167.0,
+      "after_rps": 270.0,
+      "after_ms": 32.9
+    },
+    {
+      "request": "계획 생성 POST /api/plan (규칙 기반)",
+      "concurrency": 10,
+      "before_rps": 2.9,
+      "before_ms": 1711.7,
+      "after_rps": 88.0,
+      "after_ms": 102.5
+    }
+  ],
+  "retrieval": [
+    {
+      "mode": "키워드",
+      "hits": 6,
+      "total": 12
+    },
+    {
+      "mode": "벡터",
+      "hits": 12,
+      "total": 12
+    },
+    {
+      "mode": "하이브리드",
+      "hits": 12,
+      "total": 12
+    }
+  ],
+  "page_load": [
+    {
+      "metric": "FCP",
+      "label": "첫 화면 표시",
+      "value": 0.72,
+      "unit": "초",
+      "good": 1.8
+    },
+    {
+      "metric": "LCP",
+      "label": "가장 큰 요소 표시",
+      "value": 0.95,
+      "unit": "초",
+      "good": 2.5
+    },
+    {
+      "metric": "CLS",
+      "label": "화면 밀림",
+      "value": 0.065,
+      "unit": "",
+      "good": 0.1
+    },
+    {
+      "metric": "보기 전환",
+      "label": "보기 전환",
+      "value": 6,
+      "unit": "ms",
+      "good": 100
+    }
+  ],
+  "production_before_region_move": {
+    "host": "Railway, region iad (US East), 1 replica, measured from Korea 2026-12-11",
+    "server_processing_ms": "<1 (http_request log duration_ms)",
+    "network": {
+      "tls_handshake_s": 0.23,
+      "health_ttfb_s": 0.63
+    },
+    "load_get_only": [
+      {
+        "name": "GET /",
+        "requests": 200,
+        "concurrency": 10,
+        "rps": 11.9,
+        "median_ms": 509.2,
+        "p95_ms": 1793.6,
+        "failures": 0
+      },
+      {
+        "name": "GET /api/health",
+        "requests": 200,
+        "concurrency": 10,
+        "rps": 15.4,
+        "median_ms": 499.4,
+        "p95_ms": 1463.3,
+        "failures": 0
+      },
+      {
+        "name": "GET /knowledge-map.json (gzip 605KB)",
+        "requests": 40,
+        "concurrency": 5,
+        "rps": 2.7,
+        "median_ms": 918.7,
+        "p95_ms": 3986.4,
+        "failures": 1
+      }
+    ],
+    "lighthouse_desktop": {
+      "main": {
+        "accessibility": 100,
+        "best_practices": 100,
+        "seo": 100,
+        "agentic": 100
+      },
+      "knowledge_map": {
+        "accessibility": 100,
+        "best_practices": 100,
+        "seo": 100,
+        "agentic": 99,
+        "note": "CLS 0.97"
+      }
+    },
+    "not_measured": "signed-in flows and AI plan time (no test account created on production DB)"
+  },
+  "production": {
+    "host": "Railway asia-southeast1-eqsg3a (Singapore), app + MySQL, 1 replica, healthcheck /api/health, measured from Korea 2026-12-11",
+    "load_get_only": [
+      {
+        "name": "GET /",
+        "requests": 200,
+        "concurrency": 10,
+        "rps": 28.8,
+        "median_ms": 255.2,
+        "p95_ms": 341.8,
+        "failures": 0
+      },
+      {
+        "name": "GET /api/health",
+        "requests": 200,
+        "concurrency": 10,
+        "rps": 21.0,
+        "median_ms": 267.2,
+        "p95_ms": 1453.6,
+        "failures": 0
+      },
+      {
+        "name": "GET /knowledge-map.json (gzip 605KB)",
+        "requests": 40,
+        "concurrency": 5,
+        "rps": 6.6,
+        "median_ms": 698.2,
+        "p95_ms": 1092.2,
+        "failures": 0
+      }
+    ],
+    "lighthouse": {
+      "main_desktop": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "main_mobile": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "knowledge_map_desktop": [
+        100,
+        100,
+        100,
+        99
+      ],
+      "order": "accessibility, best_practices, seo, agentic",
+      "knowledge_map_cls": 0.066
+    },
+    "smoke_local": {
+      "ai_plan_seconds": 38.38,
+      "ai_used": true,
+      "valid": true,
+      "tasks": 6,
+      "cited_tasks": 5
+    }
+  }
+}

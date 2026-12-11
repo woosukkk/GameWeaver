@@ -5,6 +5,7 @@ import json
 import os
 import re
 from functools import lru_cache
+from itertools import zip_longest
 from pathlib import Path
 
 from . import semantic_search
@@ -14,6 +15,7 @@ DATASET = Path(__file__).parent.parent / "knowledge" / "datasets" / "game-develo
 DOCUMENTS = Path(__file__).parent.parent / "knowledge" / "documents"
 SOURCE = "https://doi.org/10.5281/zenodo.5828315"
 TOKEN = re.compile(r"[0-9A-Za-z가-힣]+")
+COMMUNITY = {"issue", "forum", "devlog"}
 
 
 def public_corpus():
@@ -103,6 +105,12 @@ def retrieve(project, limit=4):
         right = [value for value in dense if by_id[value]["_kind"] == kind]
         ids = right if mode == "vector" else _fuse(left, right) if mode == "hybrid" else left
         rankings[kind] = [by_id[source_id] for source_id in ids]
+    # Half the slots stay with curated engine/genre/platform notes. The other half is project experience: postmortem
+    # cases alternate with community posts (issues, forums, devlogs), so thousands of community titles add real
+    # examples without pushing the curated planning notes out of the evidence.
+    community = [item for item in rankings["document"] if item["topic"] in COMMUNITY]
+    rankings["document"] = [item for item in rankings["document"] if item["topic"] not in COMMUNITY]
+    rankings["case"] = [item for pair in zip_longest(rankings["case"], community) for item in pair if item is not None]
     document_limit = max(1, limit // 2)
     selected, topics = [], set()
     for item in rankings["document"]:
@@ -144,8 +152,9 @@ def _project_terms(project):
     return [str(value) for value in values]
 
 
+@lru_cache(maxsize=32768)  # corpus texts repeat on every query; tokenizing 8,600 records each time took ~0.5 s
 def _tokens(text):
-    return {value.casefold() for value in TOKEN.findall(text) if len(value) > 2 and value.casefold() not in {"game", "게임", "project"}}
+    return frozenset(value.casefold() for value in TOKEN.findall(text) if len(value) > 2 and value.casefold() not in {"game", "게임", "project"})
 
 
 @lru_cache

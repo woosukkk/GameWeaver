@@ -68,7 +68,7 @@ def main():
     web, web_file = latest("web")
     plans, talks, s = ai["plans"], ai["conversations"], ai["summary"]
     ok = sum(p["ai_used"] and p["valid"] for p in plans)
-    cite = round(100 * sum(p["cited_tasks"] for p in plans) / sum(p["tasks"] for p in plans))
+    cite = round(100 * s["citation_rate"])  # AI plans only, like ai_benchmark.py; rule-based fallbacks would inflate it
     hybrid = next(r for r in web["retrieval"] if r["mode"] == "하이브리드")
     lh_min = min(min(r["accessibility"], r["best_practices"], r["seo"]) for r in web["lighthouse"] if r["stage"] == "after")
     for p in plans:
@@ -83,10 +83,10 @@ def main():
         ("AI 계획 성공", f"{ok}/{len(plans)}", "AI 계획 사용 + 검증 통과"),
         ("계획 소요 중앙값", f"{sec(median(p['plan_seconds'] for p in plans))}초", f"최대 {max(p['plan_seconds'] for p in plans):.1f}초 · 예산 120초"),
         ("계획당 토큰", f"{round(mean(p['input_tokens'] + p['output_tokens'] for p in plans)):,}", "입력+출력 평균"),
-        ("근거 인용 업무", f"{cite}%", "근거 ID가 달린 업무 비율"),
+        ("근거 인용 업무", f"{cite}%", "AI 계획 업무 중 근거 ID가 달린 비율"),
         ("대화 입력 완료", f"{sum(t['done'] for t in talks)}/{len(talks)}", "요약에 사용자 동의"),
         ("검색 Hit@4", f"{hybrid['hits']}/{hybrid['total']}", "하이브리드 · 한영 12개 질의"),
-        ("Lighthouse 최저", str(lh_min), "로그인 + 5개 보기"),
+        ("Lighthouse 최저", str(lh_min), "로그인 + 5개 보기 + 지식 지도"),
     ]
     tile_html = "".join(f'<div class="card tile"><span class="label">{a}</span><span class="value">{b}</span><span class="sub">{c}</span></div>' for a, b, c in tiles)
     plan_chart = bars(plans, [("웹 자료 수집", "_research", "muted", lambda v: f"{v:.1f}초"), ("AI 계획", "plan_seconds", "main", lambda v: f"{v:.1f}초")], reference=120)

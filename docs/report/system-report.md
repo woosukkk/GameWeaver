@@ -16,6 +16,11 @@
 flowchart TB
     subgraph Browser["브라우저 (web/ · HTML/CSS/JS)"]
         UI["5개 보기<br/>설계 · 실행 계획 · 업무와 일정 · 진행 기록 · 근거와 문서"]
+        Map["지식 지도<br/>임베딩 분포 · 유사 자료"]
+    end
+    subgraph Offline["scripts/ (오프라인 데이터 파이프라인)"]
+        Collect["수집<br/>GitHub · 포럼 · itch.io"]
+        Build["인덱스 빌드 · 분류 · t-SNE"]
     end
     subgraph Server["app.py (Python 3.11 표준 HTTP 서버)"]
         API["HTTP API<br/>인증 · CSRF · 호출 제한 · NDJSON 스트림"]
@@ -29,7 +34,7 @@ flowchart TB
     end
     subgraph Data["데이터"]
         MySQL[("MySQL<br/>계획 · 기록 · 문서")]
-        Qdrant[("Qdrant Local<br/>공개 지식 515건 벡터")]
+        Qdrant[("Qdrant Local<br/>공개 지식 8,631건 벡터")]
         Knowledge["knowledge/<br/>장르 7 · 엔진 3 · 업무 계약"]
     end
     OpenAI["OpenAI Responses API<br/>strict JSON Schema · web_search"]
@@ -41,6 +46,9 @@ flowchart TB
     Intake & Assist & Agent --> OpenAI
     Harness --> Knowledge & Qdrant
     API --> Repo --> MySQL
+    Collect --> Knowledge
+    Knowledge --> Build --> Qdrant
+    Build -->|"knowledge-map.json"| Map
 ```
 
 ## 3. 구성 요소
@@ -55,7 +63,10 @@ flowchart TB
 | Planning Agent | `gameweaver/ai.py` | strict JSON Schema 출력, 읽기 전용 도구 3개(`search_knowledge`, `validate_plan`, `preview_assignment`), 모델 최대 3회·도구 최대 6회, 검증 오류를 받아 다시 작성, 실패하면 규칙 기반 계획 |
 | Planning Engine · Validator | `gameweaver/planner.py` | 스킬 매칭 배정, 의존성 일정, 실측 공수 보정, AI 코딩 도구 가정, 가용 시간·의존성·편중·필수 기능·업무 계약 검증 |
 | MVP 범위 축소 | `gameweaver/scope.py` | 필수·선행 업무를 지키고 선택 업무를 연기해 다시 계산. LLM 호출 없음 |
-| RAG | `gameweaver/rag.py`, `semantic_search.py` | 공개 자료 515건을 키워드 + multilingual-e5-small 벡터로 검색해 RRF로 합침. 사용자 문서는 MySQL FULLTEXT로 따로 검색 |
+| RAG | `gameweaver/rag.py`, `semantic_search.py` | 공개 자료 8,631건을 키워드 + multilingual-e5-small 벡터로 검색해 RRF로 합침. 근거 4건 = 정리 문서 2 + 포스트모템 1 + 커뮤니티 글 1. 벡터는 인덱스 버전마다 메모리 Qdrant로 한 번 복사해 질의당 약 0.27초. 사용자 문서는 MySQL FULLTEXT로 따로 검색 |
+| 데이터 수집 | `scripts/refresh_github_issues.py`, `refresh_game_sources.py` | GitHub 이슈(저장소 14곳), Godot·Unreal 포럼, itch.io 개발일지를 장르 7 × 엔진 3 범위로 수집. 제목·태그·링크만 저장, 5xx 재시도, 출처별로 끝난 것만 저장 |
+| 인덱스·지도 빌드 | `scripts/build_knowledge_index.py`, `build_knowledge_map.py` | 고정 모델 SHA로 임베딩해 Qdrant 인덱스 생성(실패 시 이전 인덱스 보존). 임베딩 중심점 분류, leave-one-out 정확도, t-SNE 좌표, 이웃 5건을 `web/knowledge-map.json`으로 출력 |
+| 지식 지도 | `web/knowledge-map.html`, `knowledge-map.js` | 캔버스 산점도, 출처·엔진·장르 필터, 분류 강조, 유사 자료 패널, 장르 × 엔진 자료 수 표. 서버 API 없이 정적 JSON만 읽음 |
 | Repository | `gameweaver/repository.py` | 연결 풀, 계획 버전, 프로젝트 잠금, 데드락 재시도, 권한 검사 |
 
 ## 4. 핵심 처리 흐름: 계획 만들기
@@ -100,7 +111,7 @@ sequenceDiagram
 
 ## 6. 데이터
 
-테이블 8개(회원, 세션, 계획 버전, 프로젝트 멤버, 초대, 진행 기록, 회고, 문서). 자세한 구조는 [ERD](erd.md)에 있습니다. 도메인 지식은 코드와 분리된 `knowledge/` JSON(장르 7종, 엔진 3종, 업무별 산출물·완료 기준)과 공개 자료 515건(요약 75건 + CC BY 4.0 포스트모템 440건)입니다.
+테이블 8개(회원, 세션, 계획 버전, 프로젝트 멤버, 초대, 진행 기록, 회고, 문서). 자세한 구조는 [ERD](erd.md)에 있습니다. 도메인 지식은 코드와 분리된 `knowledge/` JSON(장르 7종, 엔진 3종, 업무별 산출물·완료 기준)과 공개 자료 8,631건(정리 문서·이슈·포럼·개발일지 8,191건 + CC BY 4.0 포스트모템 440건)입니다.
 
 ## 7. 보안
 
@@ -117,7 +128,7 @@ sequenceDiagram
 
 ## 8. 품질 보증
 
-- **자동 테스트**: 파이썬 단위·통합 테스트 149개(16개 파일)와 브라우저 로직 JS 테스트 5개 파일. GitHub Actions CI(`.github/workflows/ci.yml`)에서 실행.
+- **자동 테스트**: 파이썬 단위·통합 테스트 163개(19개 파일, 12-11 기준)와 브라우저 로직 JS 테스트 5개 파일. GitHub Actions CI(`.github/workflows/ci.yml`)에서 실행.
 - **실제 환경 점검**: 실제 MySQL·실제 모델로 시험해 테스트가 놓친 버그(팀 초대 수락 실패, 동시 저장 데드락, 문서 폼 초기화)를 찾아 고치고 회귀 테스트를 추가.
 - **벤치마크**: Lighthouse, 서버 부하(`scripts/load_test.py`), 검색 품질(`scripts/check_retrieval.py`), AI 품질·속도·비용(`scripts/ai_benchmark.py`, promptfoo). 결과는 [대시보드](../benchmarks/dashboard.html)와 README에 기록.
 
@@ -129,6 +140,18 @@ sequenceDiagram
 | 서버 응답 (연결 풀 전 → 후) | 최근 계획 조회 1,167ms → 33ms, 계획 저장 1,712ms → 102ms |
 | 근거 검색 Hit@4 | 하이브리드 11/12 |
 
+| 항목 (2026-12-11, 로컬, 공개 자료 8,631건) | 결과 |
+| --- | --- |
+| 근거 검색 Hit@4 | 키워드 6/12, 임베딩 12/12, 하이브리드 12/12 |
+| 장르 × 엔진 범위 진단 42개 | 다른 엔진 자료 0건, 같은 장르·엔진 커뮤니티 글 42/42(하이브리드) |
+| 검색 시간 (하이브리드) | 질의당 중앙값 1,450ms → 271ms(메모리 Qdrant 복사본·토큰 캐시) |
+| Lighthouse 지식 지도 | 데스크톱·모바일 접근성·모범 사례·SEO 100점 |
+| 임베딩 분류 | leave-one-out 45.5%(기준선 31.7%) |
+| AI 계획 고정 시나리오 6개 | 5/6 검증 통과(RPG 4명 8주가 모델 호출 한도로 규칙 기반 대체), 중앙값 58.9초, 근거 인용 업무 79% |
+| 서버 부하(동시 10~20건, AI 제외 4개 요청) | 실패 0건, 중앙값 8~139ms |
+| 배포 환경(Railway 싱가포르, 한국에서, 12-11) | 동시 10건 실패 0건, 중앙값 메인 255ms·상태 확인 267ms·지도 데이터 698ms(gzip 605KB). 미국 동부일 때 509·499·919ms. Lighthouse 메인 데스크톱·모바일 100점, 지식 지도 100/100/100/99(CLS 0.066) |
+| 보안 헤더 | 모든 응답에 `nosniff`·`X-Frame-Options: DENY`·`Referrer-Policy` |
+
 ## 9. 개발·실행 환경
 
 | 구분 | 내용 |
@@ -139,10 +162,12 @@ sequenceDiagram
 | 검색 | sentence-transformers(multilingual-e5-small), qdrant-client 1.15 (선택 설치, 없으면 키워드 검색) |
 | 도구 | Git·GitHub(이슈·PR), GitHub Actions, Chrome DevTools(Lighthouse), promptfoo |
 | 실행 | `pip install -r requirements.txt` → `.env` 작성 → `python migrate.py` → `python app.py` |
+| 배포 | Docker 이미지(CPU용 torch, 빌드 때 고정 모델 다운로드·벡터 인덱스 생성, 실행 중 외부 모델 접속 없음) + Railway 싱가포르(앱 서비스 + MySQL, 서비스 설정의 `/api/health` 헬스체크, `PORT` 사용, 복제본 1개). 배포 후 `scripts/smoke_test.py`로 가입·계획·정리 점검 |
 
 ## 10. 한계
 
-- 모든 성능 수치는 로컬 측정이며, 운영 배포(다중 워커, 공유 호출 제한 저장소, 모니터링)는 하지 않았습니다.
+- 성능 수치는 따로 적지 않으면 로컬 측정입니다. 운영은 Railway 싱가포르(앱 + MySQL, 복제본 1개)이며 헬스체크·마이그레이션·벡터 검색(`/api/health`의 `retrieval: hybrid`)을 확인했습니다. 다중 워커용 공유 호출 제한 저장소, 오류 알림·모니터링, DB 백업 정책은 없습니다.
+- 서버 시작 직후 첫 검색은 모델 로드와 벡터 복사로 약 18초가 걸립니다(시작 시 미리 실행). 지식 지도 데이터 1.9MB는 Railway 엣지에서 gzip으로 605KB가 됩니다(로컬 서버는 압축하지 않음).
 - AI 계획은 1분 안팎이 걸리고 계획당 약 2만 토큰을 씁니다.
 - 대화 입력의 "말하지 않은 값" 판정은 키워드 대조라 바꿔 말한 표현을 놓칠 수 있습니다.
 - 규칙 기반 계획(AI를 끈 경우)은 장르 템플릿 업무만 써서, 템플릿에 없는 역할(예: 로그라이크의 아트)은 일을 받지 못할 수 있습니다.

@@ -10,7 +10,7 @@ from time import perf_counter
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from gameweaver.rag import retrieve
+from gameweaver.rag import COMMUNITY, retrieve
 
 
 CASES = (
@@ -61,6 +61,60 @@ def check():
     return report
 
 
+GENRES = ("Action", "Platformer", "Puzzle", "RPG", "Simulation", "Visual Novel", "Roguelike")
+ENGINES = ("Unity", "Unreal Engine", "Godot")
+SCOPE_QUERIES = (("ko", "핵심 플레이 루프와 MVP 범위, 일정 위험"), ("en", "core gameplay loop MVP scope schedule risk"))
+
+
+def _ms(values, q):
+    values = sorted(values)
+    return round(values[min(len(values) - 1, int(q * len(values)))], 1)
+
+
+def scope_check():
+    """Every fixed genre x engine pair: does the evidence stay on its engine and bring in-scope community posts?"""
+    previous_mode = os.environ.get("GAMEWEAVER_RAG_MODE")
+    report = {"label": "장르 7 x 엔진 3 x 질의 2(한/영) 고정 범위 진단. 정답 문서가 없는 범위 적합성 측정입니다.", "modes": {}}
+    try:
+        for mode in ("lexical", "vector", "hybrid"):
+            os.environ["GAMEWEAVER_RAG_MODE"] = mode
+            rows, times = [], []
+            for genre in GENRES:
+                for engine in ENGINES:
+                    for language, query in SCOPE_QUERIES:
+                        project = {"name": "Scope diagnostic", "genre": genre, "engine": engine, "platform": "PC",
+                                   "duration_weeks": 8, "mandatory_features": [], "constraints": [], "description": query}
+                        started = perf_counter()
+                        evidence = retrieve(project, limit=4)
+                        times.append((perf_counter() - started) * 1000)
+                        tags = [{str(tag).casefold() for tag in row.get("tags", [])} for row in evidence]
+                        others = {name.casefold() for name in ENGINES if name != engine}
+                        community = [t for row, t in zip(evidence, tags) if row.get("topic") in COMMUNITY]
+                        rows.append({"genre": genre, "engine": engine, "language": language,
+                                     "off_engine": sum(bool(t & others) for t in tags),
+                                     "community": len(community),
+                                     "community_in_scope": sum(genre.casefold() in t or engine.casefold() in t for t in community),
+                                     "curated_scope": any(row.get("topic") in ("engine", "genre") for row in evidence),
+                                     "source_ids": [row["source_id"] for row in evidence]})
+            report["modes"][mode] = {
+                "queries": len(rows), "off_engine_rows": sum(r["off_engine"] for r in rows),
+                "with_community": sum(r["community"] > 0 for r in rows),
+                "community_in_scope": sum(r["community_in_scope"] for r in rows), "community_rows": sum(r["community"] for r in rows),
+                "with_curated_scope_note": sum(r["curated_scope"] for r in rows),
+                "latency_ms": {"p50": _ms(times, 0.5), "p95": _ms(times, 0.95), "max": round(max(times), 1)}, "results": rows}
+    finally:
+        if previous_mode is None:
+            os.environ.pop("GAMEWEAVER_RAG_MODE", None)
+        else:
+            os.environ["GAMEWEAVER_RAG_MODE"] = previous_mode
+    return report
+
+
 if __name__ == "__main__":
-    argparse.ArgumentParser(description=__doc__).parse_args()
-    print(json.dumps(check(), ensure_ascii=False, indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scope", action="store_true", help="also run the genre x engine scope diagnostic")
+    args = parser.parse_args()
+    report = check()
+    if args.scope:
+        report["scope"] = scope_check()
+    print(json.dumps(report, ensure_ascii=False, indent=2))

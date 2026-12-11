@@ -75,6 +75,10 @@ def build(index_dir, model_cache, revision="main", download=False):
                 shutil.rmtree(staging)
 
 
+def passage(row):
+    return "passage: " + row.get("_text", " ".join(str(row.get(key, "")) for key in ("title", "topic", "excerpt", "lesson")))
+
+
 def _build(index_dir, model_cache, revision, download):
     from qdrant_client import QdrantClient, models
 
@@ -85,9 +89,7 @@ def _build(index_dir, model_cache, revision, download):
         raise ValueError("오프라인 빌드는 --revision에 캐시된 모델의 40자리 commit SHA가 필요합니다.")
     records, fingerprint = public_corpus()
     encoder = load_encoder(revision, model_cache, download=download)
-    passages = ["passage: " + row.get("_text", " ".join(
-        str(row.get(key, "")) for key in ("title", "topic", "excerpt", "lesson"))) for row in records]
-    vectors = encoder.encode(passages, batch_size=32, normalize_embeddings=True, show_progress_bar=True)
+    vectors = encoder.encode([passage(row) for row in records], batch_size=32, normalize_embeddings=True, show_progress_bar=True)
     if vectors.shape != (len(records), DIMENSIONS):
         raise ValueError("임베딩 차원이 예상과 다릅니다.")
     import numpy as np

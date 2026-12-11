@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="게임 프로젝트의 태스크와 팀 역할을 설계하는 Dynamic Harness">
-  <title>GameWeaver — 게임 개발팀 실행 계획</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237c3aed'/%3E%3Ctext x='16' y='21' font-family='Arial' font-weight='700' font-size='13' fill='white' text-anchor='middle'%3EGW%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="/ui.css?v=27">
+  <title>GameWeaver — 게임 개발팀 실행 계획</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237c3aed'/%3E%3Ctext x='16' y='21' font-family='Arial' font-weight='700' font-size='13' fill='white' text-anchor='middle'%3EGW%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="/ui.css?v=29">
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="/"><span class="mark" aria-hidden="true">GW</span> GameWeaver</a><div class="account"><span class="status" id="server-status"><i></i> 연결 확인 중</span><span id="user-email"></span><button id="export-data" type="button" hidden>내 데이터 내보내기</button><button id="accept-invite" type="button" hidden>초대 수락</button><button id="logout" type="button" hidden>로그아웃</button></div></header>
-  <main id="auth" class="auth"><form id="auth-form" class="panel"><p class="eyebrow">개인 작업 공간</p><h1>GameWeaver 시작하기</h1><p>내 프로젝트와 회고 데이터는 내 계정에서만 볼 수 있습니다.</p><label>이메일<input id="auth-email" type="email" autocomplete="email" required></label><label>비밀번호<input id="auth-password" type="password" minlength="8" autocomplete="current-password" required></label><div><button id="login" type="submit">로그인</button><button id="register" type="button">회원가입</button></div><p id="auth-error" class="error" role="alert"></p></form></main>
+  <header class="topbar"><a class="brand" href="/"><span class="mark" aria-hidden="true">GW</span> GameWeaver</a><div class="account"><a class="nav-link" href="/knowledge-map.html">지식 지도</a><span class="status" id="server-status"><i></i> 연결 확인 중</span><span id="user-email"></span><button id="export-data" type="button" hidden>내 데이터 내보내기</button><button id="accept-invite" type="button" hidden>초대 수락</button><button id="logout" type="button" hidden>로그아웃</button></div></header>
+  <main id="auth" class="auth" hidden><form id="auth-form" class="panel"><p class="eyebrow">개인 작업 공간</p><h1>GameWeaver 시작하기</h1><p>내 프로젝트와 회고 데이터는 내 계정에서만 볼 수 있습니다.</p><label>이메일<input id="auth-email" type="email" autocomplete="email" required></label><label>비밀번호<input id="auth-password" type="password" minlength="8" autocomplete="current-password" required></label><div><button id="login" type="submit">로그인</button><button id="register" type="button">회원가입</button></div><p id="auth-error" class="error" role="alert"></p></form></main>
   <main id="workspace" hidden>
     <nav class="workspace-nav" aria-label="워크스페이스 메뉴">
       <div><span class="nav-kicker">작업 공간</span><strong>팀 작업실</strong></div>
@@ -103,5 +103,5 @@
     </section>
     </div>
   </main>
-  <footer>GameWeaver <span>게임 개발팀 업무 분배와 일정</span></footer><script src="/app.js?v=22"></script>
+  <footer>GameWeaver <span>게임 개발팀 업무 분배와 일정</span></footer><script src="/app.js?v=23"></script>
 </body></html>

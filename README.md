@@ -17,7 +17,7 @@ Dynamic Harness 기반 게임 개발 태스크·인력 배분 AI입니다. 프�
 
 - **대화형 입력**: AI가 빠진 항목만 하나씩 묻고, 사용자가 말하지 않은 값은 "확인 필요"로 남깁니다. 요약에 동의해야만 계획 단계로 넘어갑니다. 완료 판단은 모델이 아니라 코드가 합니다.
 - **검증된 실행 계획**: 업무·담당자·주차별 일정. 가용 시간 초과, 의존성, 70% 편중, 필수 기능 누락을 코드가 검사하고, 일정이 넘치면 필수 작업을 지키는 범위 축소안을 냅니다.
-- **근거 있는 계획**: 공개 게임 개발 자료 515건 하이브리드 검색(E5 + Qdrant Local)과 내 프로젝트 문서. 자료가 부족하면 웹에서 자료를 먼저 모아 첫 계획부터 출처와 함께 씁니다.
+- **근거 있는 계획**: 공개 게임 개발 자료 8,631건(장르 7 × 엔진 3) 하이브리드 검색(E5 + Qdrant Local)과 내 프로젝트 문서. 자료가 부족하면 웹에서 자료를 먼저 모아 첫 계획부터 출처와 함께 씁니다.
 - **AI 코딩 도구 가정**: "AI 코딩 도구 사용"을 켜면 프로그래밍 업무만 담당자 숙련도에 따라 조정합니다(입문 −30%, 중급 −15%, 숙련 +10%). 화면에 "가정"으로 표시하고, 진행 기록으로 실측 보정이 생기면 그 값을 우선합니다.
 - **기다리는 동안 진행 상황 표시**: 자료 확인, 부족한 이유, 찾은 자료, AI 작성 차례, 검증 결과를 한 줄씩 보여 줍니다.
 - **실행 이후**: 상태 버튼 한 번으로 진행 기록 자동 저장, 회고·GDD 초안 AI 작성, 팀 초대·보기 전용 권한, Markdown·JSON 내보내기.
@@ -42,7 +42,21 @@ Python 3.11 표준 라이브러리 HTTP 서버 · MySQL(연결 풀, 버전형 �
 
 ### 빠른 시작
 
-**Docker로 실행 (MySQL 설치 불필요)**: [Docker Desktop](https://www.docker.com/products/docker-desktop/)을 켠 뒤 `start.bat`을 더블클릭하면 MySQL과 GameWeaver가 함께 실행되고 브라우저가 `http://localhost:8000`으로 열립니다. 종료는 `stop.bat`입니다. AI 계획을 쓰려면 `.env`에 `OPENAI_API_KEY`만 넣으면 되고, 없으면 규칙 기반 계획으로 동작합니다. Docker 이미지는 가벼운 키워드 검색만 씁니다(벡터 검색 라이브러리 미설치).
+**Docker로 실행 (MySQL 설치 불필요)**: [Docker Desktop](https://www.docker.com/products/docker-desktop/)을 켠 뒤 `start.bat`을 더블클릭하면 MySQL과 GameWeaver가 함께 실행되고 브라우저가 `http://localhost:8000`으로 열립니다. 종료는 `stop.bat`입니다. AI 계획을 쓰려면 `.env`에 `OPENAI_API_KEY`만 넣으면 되고, 없으면 규칙 기반 계획으로 동작합니다. Docker 이미지에는 로컬 실행과 같은 하이브리드 검색(키워드 + E5 벡터)이 들어 있습니다. 빌드할 때 고정 SHA의 E5 모델을 받아 `knowledge/`로 벡터 인덱스를 만들고, 실행 중에는 외부에 접속하지 않습니다. 이미지 크기를 줄이려고 CPU 전용 torch를 쓰며, 첫 빌드는 모델 다운로드 때문에 몇 분 걸립니다. 지식 지도는 `/knowledge-map.html`에서 볼 수 있습니다.
+
+**Railway 배포** (운영 중: https://gameweaver-production.up.railway.app, 싱가포르 리전): Railway는 `railway.json`(Config as Code)을 2026-12-01부터 읽지 않으므로 설정은 CLI로 합니다. Dockerfile은 자동으로 감지됩니다.
+
+```powershell
+railway init --name gameweaver
+railway add --database mysql
+railway add --service gameweaver --variables 'MYSQL_HOST=${{MySQL.MYSQLHOST}}' --variables 'MYSQL_PORT=${{MySQL.MYSQLPORT}}' --variables 'MYSQL_USER=${{MySQL.MYSQLUSER}}' --variables 'MYSQL_PASSWORD=${{MySQL.MYSQLPASSWORD}}' --variables 'MYSQL_DATABASE=${{MySQL.MYSQLDATABASE}}' --variables 'APP_ENV=production'
+railway scale --service MySQL asia-southeast1-eqsg3a=1 us-west2=0
+railway scale --service gameweaver asia-southeast1-eqsg3a=1 us-west2=0
+railway up --service gameweaver --detach
+railway domain --service gameweaver
+```
+
+리전 별칭(`southeast-asia`)은 기존 리전 항목과 섞일 수 있으니 정확한 ID를 쓰고, 기본 리전이 다르면 `=0` 쪽 이름을 바꿉니다. 헬스체크는 서비스 설정의 Healthcheck Path에 `/api/health`를 넣습니다(또는 공개 API의 `serviceInstanceUpdate`로 `healthcheckPath` 지정). `OPENAI_API_KEY`는 셸 기록에 남지 않게 `railway variable set OPENAI_API_KEY --stdin --service gameweaver`로 넣습니다. 배포 뒤에는 `python scripts/smoke_test.py <주소> [--ai]`로 가입·계획 생성·목록·정리를 한 번에 점검합니다. 앱 서비스 변수에 `MYSQL_HOST=${{MySQL.MYSQLHOST}}`, `MYSQL_PORT=${{MySQL.MYSQLPORT}}`, `MYSQL_USER=${{MySQL.MYSQLUSER}}`, `MYSQL_PASSWORD=${{MySQL.MYSQLPASSWORD}}`, `MYSQL_DATABASE=${{MySQL.MYSQLDATABASE}}`, `OPENAI_API_KEY`, `APP_ENV=production`을 넣고 공개 도메인을 생성합니다(HTTPS 자동). 배포 후 `/api/health`의 `retrieval`이 `hybrid`면 벡터 검색이 동작하는 것이고, `lexical-fallback:<이유>`면 키워드 검색으로 대체된 것입니다(시작 직후 몇십 초는 `warming`). 앱은 Railway가 주는 `PORT`에서 실행됩니다. 임베딩 모델과 벡터 인덱스는 이미지 안에 있어 볼륨이 필요 없고, 모델을 메모리에 올리므로 RAM 1GB를 넘는 요금제(Hobby 이상)가 필요합니다. 로그인 시도 제한이 프로세스 메모리에 있으므로 복제본(replica)은 1개로 둡니다.
 
 **직접 실행**:
 
@@ -350,7 +364,7 @@ python scripts/build_knowledge_index.py --download-model
 
 공개 지식 요약 75건과 포스트모템 440건을 [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small)의 384차원 임베딩으로 변환해 Qdrant Local에 저장합니다. `query:`/`passage:` 접두사와 정규화를 적용하고, 다운로드 시 확정한 모델 commit SHA·자료 해시·라이브러리 버전을 `.rag-index/manifest.json`에 기록합니다. `.rag-index/`와 `.model-cache/`는 Git에서 제외합니다. 모델 다운로드는 위 빌드 명령에서만 허용하며 앱 검색은 로컬 캐시만 읽습니다.
 
-기본 `GAMEWEAVER_RAG_MODE=hybrid`는 키워드·태그 순위와 벡터 순위를 RRF로 결합합니다. `lexical`, `vector`로 각각 비교할 수 있습니다. 엔진·플랫폼 적용 범위를 필터링한 뒤 기본 4건(지식 요약 2건, 사례 2건)을 전달합니다. 인덱스 누락·자료 변경·버전 불일치·잠금·모델 로드 실패 시 키워드 검색으로 전환하고 결과의 `retrieval_method`와 `retrieval_warning`에 이유를 남깁니다. 자료나 의존성을 바꾸면 인덱스를 다시 만듭니다.
+기본 `GAMEWEAVER_RAG_MODE=hybrid`는 키워드·태그 순위와 벡터 순위를 RRF로 결합합니다. `lexical`, `vector`로 각각 비교할 수 있습니다. 엔진·플랫폼 적용 범위를 필터링한 뒤 기본 4건(정리 문서 2건, 그다음 포스트모템과 커뮤니티 글(이슈·포럼·개발일지)을 번갈아 2건)을 전달합니다. 인덱스 누락·자료 변경·버전 불일치·잠금·모델 로드 실패 시 키워드 검색으로 전환하고 결과의 `retrieval_method`와 `retrieval_warning`에 이유를 남깁니다. 자료나 의존성을 바꾸면 인덱스를 다시 만듭니다.
 
 사용자 GDD·플레이테스트 문서는 기존 MySQL FULLTEXT 검색과 소유자 범위를 유지하며 공개 벡터 인덱스에 넣지 않습니다. `--index-dir`, `--model-cache`로 저장 경로를 지정할 수 있으며 모델 캐시는 인덱스 폴더 밖에 둡니다. 오프라인 재빌드는 `--revision <manifest의 40자리 SHA>`를 지정합니다.
 
@@ -388,7 +402,7 @@ python scripts/build_knowledge_index.py --download-model
 | 페이지 로딩 지표 | 브라우저 성능 API (FCP·LCP·CLS) | 개발자 도구 콘솔에서 `performance.getEntriesByType` |
 | 공개 사이트 속도 | PageSpeed Insights, WebPageTest | 배포한 URL이 있어야 함 |
 | 서버가 동시 요청을 버티는지 | `python scripts/load_test.py http://127.0.0.1:8000` (표준 라이브러리) / 더 큰 시험은 k6, Locust, hey/oha | AI 없는 엔드포인트만. 시험 계획은 끝나면 삭제. Windows에서는 `localhost` 대신 `127.0.0.1` |
-| 근거 검색 품질 | `python scripts/check_retrieval.py` | 6개 주제 × 영어/한국어 Hit@4 |
+| 근거 검색 품질 | `python scripts/check_retrieval.py [--scope]` | 6개 주제 × 영어/한국어 Hit@4, `--scope`는 장르 × 엔진 42개 범위 진단·검색 시간 |
 | 결과 대시보드 | `python scripts/build_benchmark_report.py` | 최신 `docs/benchmarks/*.json`으로 `docs/benchmarks/dashboard.html` 생성(오프라인에서 열림) |
 | AI 품질·속도·비용 | `python scripts/ai_benchmark.py` | 고정 시나리오 6개 + 대화 3개, 결과 JSON을 `docs/benchmarks/`에 저장. 실제 호출(과금) |
 | AI 회귀 판정 | promptfoo 0.125.1 (`promptfooconfig.yaml`) | 같은 시나리오에 통과/실패 규칙. 보고서 화면 `npx promptfoo@0.125.1 view`. 실제 호출(과금) |
@@ -495,7 +509,7 @@ python scripts/build_knowledge_index.py --download-model
 - 대화형 입력: AI가 빠진 항목만 묻고 사용자가 확인한 값과 요약 동의로만 끝나는 프로젝트 입력(`/api/intake`). 팀원 카드는 역할 프리셋으로 기술을 채울 수 있고, 직접 입력 폼은 접어서 유지
 - 화면: 주소 해시로 전환하는 5개 보기(프로젝트 설계 `#design` · 실행 계획 `#plan` · 업무와 일정 `#schedule` · 진행 기록 `#progress` · 근거와 문서 `#evidence`), 계획 전에는 02~05 잠금. 업무와 일정은 담당자별 카드가 먼저, 상세 명세는 접음. 다크 사이버펑크 테마
 - Planning Agent: strict Structured Outputs와 등록된 읽기 전용 도구 3개 사용, Validator 재검증까지 모델 호출 총 3회로 제한
-- RAG: 공개 자료 515건의 로컬 벡터·키워드 하이브리드 검색, 사용자별 문서는 MySQL FULLTEXT 검색 후 별도 전달
+- RAG: 공개 자료 8,631건의 로컬 벡터·키워드 하이브리드 검색, 사용자별 문서는 MySQL FULLTEXT 검색 후 별도 전달
 - 업무 명세: 산출물·완료 기준·근거 ID 생성, 검증, 저장 및 화면 표시
 - MVP 범위 축소: 필수·선행 작업 보호, 선택 업무 연기 제안, 전후 검증과 새 버전 적용
 - 진행 기록: 업무마다 상태 버튼(시작 전·진행 중·완료·차단)을 누르면 바로 저장하고, 실제 시간·재작업·이슈·차단 사유는 접어서 입력. 초안 계획은 첫 기록 때 한 번 확인 후 확정(검증 통과 계획만, 거절·실패 시 되돌림). 완료율과 예상 대비 실제 시간을 요약 (`005` 마이그레이션 필요, 공수 보정에는 완료 업무만 사용)
@@ -557,6 +571,7 @@ Git 커밋 기록을 기준으로 정리한 단계별 발전 과정이다. 각 �
 | 2026-11-30 | 범위 정리·사용성 | README를 실제 코드 기준으로 정리, 단일 테마와 팀원별 실 색 타임라인, 장르별 선택 업무, Markdown 내보내기(#6), 업무별 진행 상태·실제 시간 기록(#10), 한국어 업무 용어, 파일럿 검증 계획, GitHub Actions CI | 다크 테마는 글자 대비는 통과했지만 카드·배경 밝기 차이가 1.04~1.12배라 영역이 보이지 않았다. 표면 대비도 수치로 재기 시작했다 |
 | 2026-12-01 | AI 중심 사용 경험 | 한 페이지(6,654px)를 5개 보기로 분할, 다크 사이버펑크 테마(테두리로 영역 대비 1.89배 확보), 진행 기록 원클릭 자동 저장, 팀원 역할 프리셋, 대화형 프로젝트 입력과 확인 하네스, 담당자별 업무 카드, AI 시간 예산 수정, 제출 전 보안 점검(XSS 등) | 사용자가 직접 채우는 칸을 줄이고 AI가 묻게 했다. 실제 모델 시험에서 드러난 문제(필수 기능 이름 불일치, 60초 예산 초과, 모델이 대화를 임의로 끝냄)는 지시문이 아니라 코드 검증으로 막았다 |
 | 2026-12-02 | 제출 전 점검·측정 | 자료 부족 시 계획 전 자동 웹 수집, 계획 진행 상황 실시간 표시(스트리밍), Lighthouse 감점 정리(전 화면 100점), MySQL 연결 풀(조회 1,167ms → 33ms)과 동시 저장 데드락 재시도, 팀 초대 수락 버그 수정, AI 벤치마크·promptfoo·정적 대시보드 | 측정해 보니 느린 곳과 숨은 버그가 나왔다. 같은 시나리오를 다시 돌려 비교할 수 있게 벤치마크를 저장소에 남겼다 |
+| 2026-12-10~11 | 기획 피드백 보완 | 공개 자료 515건 → 8,631건(GitHub 이슈·Godot/Unreal 포럼·itch.io 개발일지, 장르 7 × 엔진 3 고정), 임베딩 자동 분류와 지식 지도 화면(유사 자료 패널), 근거 구성 변경(Hit@4 12/12), 메모리 Qdrant 캐시로 검색 1,450ms → 271ms, 범위 진단 42개, Docker 이미지 벡터 검색 포함·Railway 설정, 경쟁 서비스 비교와 피드백 반영표 | 자료를 늘리면 검색이 좋아질 거라 생각했지만 실제로는 한국어 질의 Hit@4가 절반으로 떨어졌다. 양을 늘릴 때마다 같은 평가를 다시 돌려야 한다 |
 
 ### 단계마다 확인한 원칙
 
@@ -571,7 +586,7 @@ Git 커밋 기록을 기준으로 정리한 단계별 발전 과정이다. 각 �
 | 영역 | 초기 기획 | 현재 | 바꾼 이유 |
 |---|---|---|---|
 | 입력 | 구조화 Form 70% + 자연어 30% | AI가 빠진 항목만 묻는 대화형 입력. 결과는 같은 구조화 입력으로 변환되고 코드가 검증. Form은 직접 수정용으로 유지 | 입력 칸이 18개가 넘어 처음 쓰는 팀이 부담스러웠다. 원칙(구조화된 입력을 플래너에 전달)은 그대로 지킨다 |
-| 근거 | 장르·엔진 지식 JSON | 공개 지식·포스트모템 515건 하이브리드 검색, 업무별 근거 ID, 사용자 문서 검색 | 계획을 믿고 쓰려면 근거가 보여야 했다 |
+| 근거 | 장르·엔진 지식 JSON | 공개 지식·포스트모템·커뮤니티 글 8,631건 하이브리드 검색, 업무별 근거 ID, 사용자 문서 검색 | 계획을 믿고 쓰려면 근거가 보여야 했다 |
 | 업무 정의 | 업무 이름·요구 기술·시간 | 산출물·관찰 가능한 완료 기준·근거까지 구조화 | 팀이 "언제 끝난 것인지"를 합의할 기준이 필요했다 |
 | 일정 초과 | 검증 오류 표시 | 필수·선행 작업을 보호하는 MVP 범위 축소안과 새 초안 적용 | 오류만 보여 주면 팀이 무엇을 뺄지 다시 고민해야 했다 |
 | 실행 이후 | 계획 생성까지 | 업무별 진행 상태·실제 시간 기록, 완료율 요약, 회고, 실측 공수 보정, 유사 사례 재사용 | 계획이 실제와 얼마나 달랐는지가 다음 계획의 품질을 정한다 |

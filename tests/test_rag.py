@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from gameweaver import semantic_search
-from gameweaver.rag import _applicable, _documents, _fuse, link_evidence, public_corpus, retrieve
+from gameweaver.rag import COMMUNITY, _applicable, _documents, _fuse, link_evidence, public_corpus, retrieve
 
 
 class RagEvaluationTests(unittest.TestCase):
@@ -22,7 +22,8 @@ class RagEvaluationTests(unittest.TestCase):
             ({"genre": "Puzzle", "engine": "Godot", "platform": "Web", "description": "undo hint difficulty"}, "genre-puzzle-"),
             ({"genre": "Action", "engine": "Unity", "platform": "Mobile", "description": "touch memory build"}, "platform-android-"),
             ({"genre": "RPG", "engine": "Unreal Engine", "platform": "PC", "description": "save inventory progression"}, "unreal-"),
-            ({"genre": "Strategy", "engine": "Custom", "platform": "PC", "description": "campaign progression mission browser"}, "github-openra-"),
+            ({"genre": "Roguelike", "engine": "Godot", "platform": "PC", "description": "dungeon item potion balance"},
+             ("github-", "forum-", "itch-devlog-")),
         ]
         for project, prefix in cases:
             project.update({"name": "Evaluation", "duration_weeks": 8, "mandatory_features": [], "constraints": []})
@@ -31,7 +32,9 @@ class RagEvaluationTests(unittest.TestCase):
 
     def test_public_corpus_contains_only_curated_documents_and_cases(self):
         records, fingerprint = public_corpus()
-        self.assertEqual(75, sum(row["_kind"] == "document" for row in records))
+        documents = [row for row in records if row["_kind"] == "document"]
+        self.assertEqual(33, sum(row["topic"] not in COMMUNITY for row in documents))  # curated engine/genre/platform notes
+        self.assertTrue(any(row["topic"] in COMMUNITY for row in documents))
         self.assertEqual(440, sum(row["_kind"] == "case" for row in records))
         self.assertEqual(64, len(fingerprint))
 
@@ -43,7 +46,10 @@ class RagEvaluationTests(unittest.TestCase):
                     patch.object(semantic_search, "rank", return_value=[row["source_id"] for row in reversed(records)]):
                 evidence = retrieve(project)
                 self.assertEqual(4, len(evidence))
-                self.assertEqual(2, sum(row["source_id"].startswith("gas2022-") for row in evidence))
+                # Two curated notes, then experience: one postmortem case alternating with one community post.
+                self.assertEqual(2, sum(row["topic"] in {"engine", "genre", "platform"} for row in evidence))
+                self.assertEqual(1, sum(row["source_id"].startswith("gas2022-") for row in evidence))
+                self.assertEqual(1, sum(row["topic"] in COMMUNITY for row in evidence))
                 self.assertTrue(all(row["retrieval_method"] == mode for row in evidence))
                 self.assertTrue(all(_applicable(row, project) for row in evidence))
 

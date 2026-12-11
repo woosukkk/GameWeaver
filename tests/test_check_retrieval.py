@@ -63,6 +63,30 @@ class RetrievalDiagnosticTests(unittest.TestCase):
                 self.assertTrue(all(row["expected_present"] for row in result["results"]))
                 self.assertTrue(all(row["rows"][0]["warning"] == "index-missing" for row in result["results"]))
 
+    def test_scope_diagnostic_counts_off_engine_and_in_scope_community_rows(self):
+        def evidence(project, limit):
+            # Godot projects get one Unity-tagged row and an out-of-scope community post; others stay in scope.
+            other = "Unity" if project["engine"] == "Godot" else project["engine"]
+            return [{"source_id": "engine-note", "topic": "engine", "tags": [project["engine"]]},
+                    {"source_id": "tagged", "topic": "genre", "tags": [other]},
+                    {"source_id": "post", "topic": "forum",
+                     "tags": ["Showcase"] if project["engine"] == "Godot" else [project["genre"]]},
+                    {"source_id": "gas2022-1", "topic": "Scope", "tags": []}]
+
+        with patch.dict(os.environ, {"GAMEWEAVER_RAG_MODE": "original"}), \
+                patch.object(check_retrieval, "retrieve", side_effect=evidence) as retrieve:
+            report = check_retrieval.scope_check()
+            self.assertEqual("original", os.environ["GAMEWEAVER_RAG_MODE"])
+        self.assertEqual(3 * 42, retrieve.call_count)
+        for mode, result in report["modes"].items():
+            with self.subTest(mode=mode):
+                self.assertEqual(42, result["queries"])
+                self.assertEqual(14, result["off_engine_rows"])  # 7 genres x 2 languages for Godot
+                self.assertEqual(42, result["with_community"])
+                self.assertEqual(28, result["community_in_scope"])
+                self.assertEqual(42, result["with_curated_scope_note"])
+                self.assertLessEqual(result["latency_ms"]["p50"], result["latency_ms"]["p95"])
+
 
 if __name__ == "__main__":
     unittest.main()

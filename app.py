@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import secrets
+import sys
 import threading
 import time
 from http.cookies import SimpleCookie
@@ -35,10 +36,11 @@ INTAKE_LIMITER = RateLimiter(limit=40, window_seconds=600)
 ASSIST_LIMITER = RateLimiter(limit=20, window_seconds=600)
 LOGGER = logging.getLogger("gameweaver")
 if not LOGGER.handlers:
-    handler = logging.StreamHandler()
+    handler = logging.StreamHandler(sys.stdout)  # hosts such as Railway label every stderr line as an error
     handler.setFormatter(logging.Formatter("%(message)s"))
     LOGGER.addHandler(handler)
 LOGGER.setLevel(logging.INFO)
+RETRIEVAL_STATUS = "not-started"  # set by warm_retrieval; shown in /api/health so a deploy proves vector search works
 
 
 def effort_factors(payload, user_id):
@@ -48,11 +50,18 @@ def effort_factors(payload, user_id):
 
 def warm_retrieval():
     """Load the semantic encoder at startup; the first load takes ~25s and would otherwise land on the first AI plan."""
+    global RETRIEVAL_STATUS
     from gameweaver.rag import retrieve
+    RETRIEVAL_STATUS = "warming"
     try:
-        retrieve({"name": "warmup", "genre": "Roguelike", "engine": "Unity", "dimension": "2D", "platform": "PC", "goal": "MVP",
+        rows = retrieve({"name": "warmup", "genre": "Roguelike", "engine": "Unity", "dimension": "2D", "platform": "PC", "goal": "MVP",
                   "content_scale": "소규모", "description": "warmup", "mandatory_features": [], "reference_games": [], "use_ai": True})
-    except Exception as exc:  # retrieval falls back to lexical search on its own; warming is best effort
+        # retrieve() never raises on vector failure; it falls back to keywords and names the reason in a warning.
+        warning = rows[0].get("retrieval_warning") if rows else "no-results"
+        RETRIEVAL_STATUS = f"lexical-fallback:{warning}" if warning else rows[0]["retrieval_method"]
+        LOGGER.info(event("retrieval_warmup", status=RETRIEVAL_STATUS))
+    except Exception as exc:  # warming is best effort
+        RETRIEVAL_STATUS = "warmup-failed"
         LOGGER.warning(event("retrieval_warmup_failed", error_type=type(exc).__name__))
 
 
@@ -68,6 +77,10 @@ def _scope_plan_id(path):
 
 
 class Handler(SimpleHTTPRequestHandler):
+    # Fixed types: Windows' registry can map .js to text/plain, which nosniff then refuses to run.
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
+                      ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png"}
+
     def __init__(self, *args, **kwargs):
         self.started_at = time.monotonic()
         self.trace_id = None
@@ -87,6 +100,11 @@ class Handler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("X-Request-ID", self._trace_id())
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")  # no page is meant to be framed; blocks clickjacking of signed-in screens
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        if urlparse(self.path).path.endswith(("/", ".html")):  # pages name versioned assets (app.js?v=N), so they must never be served stale
+            self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
     def _json(self, status, payload, cookies=None):
@@ -202,7 +220,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/api/health":
-            return self._json(200, {"status": "ok", "ai_configured": bool(os.getenv("OPENAI_API_KEY"))})
+            return self._json(200, {"status": "ok", "ai_configured": bool(os.getenv("OPENAI_API_KEY")), "retrieval": RETRIEVAL_STATUS})
         if path == "/api/auth/me":
             user = self._user()
             if not user:
@@ -425,7 +443,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    port = int(os.getenv("GAMEWEAVER_PORT", "8000"))
+    port = int(os.getenv("GAMEWEAVER_PORT") or os.getenv("PORT") or "8000")  # PORT: injected by Railway and similar hosts
     print(f"GameWeaver: http://localhost:{port}")
     if os.getenv("OPENAI_API_KEY"):
         threading.Thread(target=warm_retrieval, daemon=True).start()
