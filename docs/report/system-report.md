@@ -128,7 +128,7 @@ sequenceDiagram
 
 ## 8. 품질 보증
 
-- **자동 테스트**: 파이썬 단위·통합 테스트 163개(19개 파일, 12-11 기준)와 브라우저 로직 JS 테스트 5개 파일. GitHub Actions CI(`.github/workflows/ci.yml`)에서 실행.
+- **자동 테스트**: 파이썬 단위·통합 테스트 164개(19개 파일, 12-11 기준)와 브라우저 로직 JS 테스트 5개 파일. GitHub Actions CI(`.github/workflows/ci.yml`)에서 실행.
 - **실제 환경 점검**: 실제 MySQL·실제 모델로 시험해 테스트가 놓친 버그(팀 초대 수락 실패, 동시 저장 데드락, 문서 폼 초기화)를 찾아 고치고 회귀 테스트를 추가.
 - **벤치마크**: Lighthouse, 서버 부하(`scripts/load_test.py`), 검색 품질(`scripts/check_retrieval.py`), AI 품질·속도·비용(`scripts/ai_benchmark.py`, promptfoo). 결과는 [대시보드](../benchmarks/dashboard.html)와 README에 기록.
 

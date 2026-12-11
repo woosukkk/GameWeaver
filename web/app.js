@@ -228,7 +228,7 @@ document.querySelector('#register').onclick=()=>authenticate('/api/auth/register
 document.querySelector('#logout').onclick=async()=>{await request('/api/auth/logout',{});location.reload()};
 document.querySelector('#accept-invite').onclick=async()=>{const token=prompt('받은 초대 토큰을 입력하세요.');if(!token)return;try{await request('/api/invitations/accept',{token});loadSaved()}catch(error){showError(error.message)}};
 async function busy(button,action){button.disabled=true;document.body.classList.add('loading');try{await action()}finally{button.disabled=false;document.body.classList.remove('loading')}}
-document.querySelector('#confirm-plan').onclick=async event=>busy(event.currentTarget,async()=>{if(!currentPlanId||!currentPlan)return;try{await confirmPlan()}catch(error){showError(error.message)}});
+document.querySelector('#confirm-plan').onclick=async event=>busy(event.currentTarget,async()=>{if(!currentPlanId||!currentPlan)return;try{if(!['confirmed','completed'].includes(currentPlan.status))await confirmPlan();showView('schedule')}catch(error){showError(error.message)}});// confirming saves the status, then the team goes to who does what
 document.querySelector('#delete-project').onclick=async()=>{if(!currentProjectKey||!confirm('이 프로젝트의 모든 계획 버전을 삭제할까요?'))return;await request(`/api/projects/${currentProjectKey}`,null,'DELETE');document.querySelector('#results').hidden=true;showView('design');loadSaved()};
 const exportStatus=message=>{document.querySelector('#invite-result').textContent=message};
 document.querySelector('#copy-markdown').onclick=async()=>{if(!currentPlan)return;try{await navigator.clipboard.writeText(planMarkdown(currentPlan,lastInput));exportStatus('Markdown을 클립보드에 복사했습니다.')}catch(_){exportStatus('클립보드에 접근할 수 없습니다. 파일로 저장해 주세요.')}};
