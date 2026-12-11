@@ -85,8 +85,10 @@ INSTRUCTIONS = (
     "- Never invent mandatory_features: ask what must be in the game, and list your suggestions in `assumed` if they only agreed vaguely.\n"
     "- If the user starts describing a different game, clear the old game's project fields, and ask whether the same team "
     "is making it before keeping the members (list members in `assumed` until they answer).\n"
-    "- Write `description` yourself as a 1-3 sentence Korean summary of the core game loop. Invent a short working title "
-    "for `name` if none was given.\n"
+    "- Write `description` yourself as a 1-3 sentence Korean summary of the core game loop.\n"
+    "- The game title is the user's choice and is asked last. Keep `name` null unless the user typed or picked a title. "
+    "When MISSING is only 프로젝트명, suggest 3 short titles that fit this game in your question and as quick_replies, "
+    "and tell them they can also type a name they want.\n"
     "- Team members need a name, skills and weekly hours. Use these skill names when they fit: "
     + ", ".join(SKILL_NAMES) + " (the engine names are for engine experience). Levels are 0-5 (3 = can do it alone). Turn plain descriptions like '그림 잘 그림' into skills.\n"
     "- mandatory_features: when a feature means the same as one of these task names, write that exact English name: "
@@ -177,8 +179,10 @@ def intake_turn(payload, agent):
     messages = _messages(payload.get("messages"))
     current = clean_draft(payload.get("draft"))
     review_asked = payload.get("review_asked") is True
-    state = json.dumps({"CURRENT_DRAFT": current, "MISSING": [REQUIRED_LABELS[key] for key in missing(current)],
-                        "TO_CONFIRM": [REQUIRED_LABELS[key] for key in _assumed(payload.get("assumed"))],
+    gaps, to_confirm = missing(current), _assumed(payload.get("assumed"))
+    asks = [key for key in gaps if key != "name"] or ([] if to_confirm else gaps)  # the title comes after everything else
+    state = json.dumps({"CURRENT_DRAFT": current, "MISSING": [REQUIRED_LABELS[key] for key in asks],
+                        "TO_CONFIRM": [REQUIRED_LABELS[key] for key in to_confirm],
                         "REVIEW_ASKED": review_asked}, ensure_ascii=False)
     agent.start_run()
     response = agent._request({
@@ -199,6 +203,9 @@ def intake_turn(payload, agent):
     except (json.JSONDecodeError, KeyError, TypeError, ValueError, AttributeError):
         raise AIError("AI 응답 형식을 해석할 수 없습니다.") from None
     draft = clean_draft(result)
+    title = draft["project"]["name"]
+    if title and title != current["project"]["name"] and not _names_it(title, messages[-1]["content"], asks == ["name"]):
+        draft["project"]["name"] = current["project"]["name"]  # the model may suggest titles, never pick one
     gaps = missing(draft)
     assumed = [key for key in _harnessed_assumed(_assumed(payload.get("assumed")), _assumed(result.get("assumed")), current, draft,
                                                  messages[-1]["content"]) if key not in gaps]
@@ -222,6 +229,12 @@ ALIASES = {"Unity": ["unity", "유니티"], "Unreal Engine": ["unreal", "언리�
 MONTHS = {"한 달": 4, "한달": 4, "두 달": 8, "두달": 8, "세 달": 12, "석 달": 12}
 # Fields whose value can be checked against the user's own words; members and features are free text the model rewrites.
 CHECKABLE = ["genre", "duration_weeks", "goal", "engine", "dimension"]
+
+
+def _names_it(title, text, asked):
+    """The user typed the title, or approved a suggested one when the title was the question."""
+    squash = lambda value: re.sub(r"\s+", "", value).casefold()
+    return squash(title) in squash(text) or (asked and bool(APPROVAL.match(text.casefold())))
 
 
 def _backed(key, draft, text):

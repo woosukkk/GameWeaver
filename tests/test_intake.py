@@ -76,15 +76,15 @@ class IntakeTests(unittest.TestCase):
 
     def test_done_needs_confirmed_values_a_shown_summary_and_user_approval(self):
         reply = {"reply": "요약이에요. 이대로 계획을 만들까요?", "quick_replies": ["좋아요"], "assumed": [], "user_confirmed": True, **COMPLETE}
-        stated = [{"role": "user", "content": "Unity 2D 로그라이크를 4주 MVP로, 민수랑 지수가 만들어요"}]
+        stated = [{"role": "user", "content": "Unity 2D 로그라이크 Dungeon Loop를 4주 MVP로, 민수랑 지수가 만들어요"}]
         first, _ = turn(reply, messages=stated)
         self.assertEqual((False, True), (first["done"], first["review_asked"]), "complete draft → summary step first")
         approved = [*stated, {"role": "assistant", "content": reply["reply"]}, {"role": "user", "content": "좋아요"}]
-        result, agent = turn(reply, messages=approved, review_asked=True, assumed=["engine"])
+        result, agent = turn(reply, messages=approved, draft=COMPLETE, review_asked=True, assumed=["engine"])
         self.assertTrue(result["done"])
         self.assertEqual({"Programming": 4}, result["draft"]["members"][0]["skills"])
         self.assertIn("게임 엔진", agent.bodies[0]["input"][-1]["content"], "previously assumed fields are sent as TO_CONFIRM")
-        guessed, _ = turn({**reply, "assumed": ["engine", "bogus"]}, messages=stated, review_asked=True)
+        guessed, _ = turn({**reply, "assumed": ["engine", "bogus"]}, messages=stated, draft=COMPLETE, review_asked=True)
         self.assertFalse(guessed["done"], "a value the model chose itself must be confirmed first")
         self.assertEqual((["engine"], ["확인: 게임 엔진"], False), (guessed["assumed"], guessed["missing"], guessed["review_asked"]))
         declined, _ = turn({**reply, "user_confirmed": False}, review_asked=True)
@@ -98,6 +98,28 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(["duration_weeks"], dropped["assumed"], "engine was said; the model silently dropping duration is undone")
         month, _ = turn(reply, messages=[{"role": "user", "content": "한 달 동안 할 거야"}], draft=COMPLETE, assumed=["duration_weeks"])
         self.assertEqual([], month["assumed"], "'한 달' backs 4 weeks")
+
+    def test_the_title_is_asked_last_and_only_the_user_picks_it(self):
+        untitled = {**COMPLETE, "project": {**COMPLETE["project"], "name": None}}
+        early, agent = turn({"reply": "다음 질문", "quick_replies": [], "assumed": [], "user_confirmed": False,
+                             "project": model_project(genre="Roguelike", name="Dungeon Loop"), "members": []})
+        self.assertIsNone(early["draft"]["project"]["name"], "a title the user never gave is not filled in")
+        self.assertNotIn("프로젝트명", agent.bodies[0]["input"][-1]["content"], "the title is not asked while other items are open")
+        reply = {"reply": "이름을 정해 볼까요?", "quick_replies": ["별빛 던전"], "assumed": [], "user_confirmed": False, **COMPLETE}
+        _, agent = turn(reply, draft=untitled, assumed=["engine"])
+        self.assertNotIn("프로젝트명", agent.bodies[0]["input"][-1]["content"], "values to confirm still come before the title")
+        asked, agent = turn({**reply, "project": {**COMPLETE["project"], "name": "별빛 던전"}}, draft=untitled,
+                            messages=[{"role": "user", "content": "모르겠어"}])
+        self.assertIn("프로젝트명", agent.bodies[0]["input"][-1]["content"], "the title is the last question")
+        self.assertIsNone(asked["draft"]["project"]["name"])
+        self.assertEqual(["프로젝트명"], asked["missing"])
+        for answer in ("별빛던전으로 할게", "좋아요"):
+            picked, _ = turn({**reply, "project": {**COMPLETE["project"], "name": "별빛 던전"}}, draft=untitled,
+                             messages=[{"role": "user", "content": answer}])
+            self.assertEqual("별빛 던전", picked["draft"]["project"]["name"], answer)
+        renamed, _ = turn(reply, draft={**COMPLETE, "project": {**COMPLETE["project"], "name": "별빛 던전"}},
+                          messages=[{"role": "user", "content": "좋아요"}])
+        self.assertEqual("별빛 던전", renamed["draft"]["project"]["name"], "a chosen title is not swapped without the user")
 
     def test_bad_conversations_are_rejected_before_any_model_call(self):
         agent = FakeAgent({})

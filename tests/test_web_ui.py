@@ -21,11 +21,13 @@ class WebUITests(unittest.TestCase):
         self.assertIn('담당자·일정 추천', html)
         self.assertIn('@media (prefers-reduced-motion: reduce)', css)
         self.assertNotIn('/styles.css', html)
-        self.assertIn('src="/app.js?v=23"', html)
+        self.assertIn('src="/app.js?v=24"', html)
         # A signed-in reload must not flash the sign-in form: it starts hidden and is shown only when /api/auth/me says no user.
         self.assertIn('<main id="auth" class="auth" hidden>', html)
         self.assertIn("request('/api/auth/me').catch(()=>({user:null}))", js)
         self.assertIn("if(me.user)showUser(me.user);else authEl.hidden=false", js)
+        # Confirming saves the status once, then always opens who-does-what; an already confirmed plan just navigates.
+        self.assertIn("if(!['confirmed','completed'].includes(currentPlan.status))await confirmPlan();showView('schedule')", js)
         self.assertIn('class="planning-progress"', html)
         self.assertIn('class="result-heading"', html)
         self.assertIn('id="document-form"', html)
