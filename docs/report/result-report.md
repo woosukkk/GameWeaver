@@ -282,4 +282,5 @@ Unity 공식 포럼(Unity Discussions)은 자동 수집을 HTTP 403으로 거부
 | ERD | [erd.md](erd.md) |
 | 시연 영상 대본 | [demo-script.md](demo-script.md) |
 | 벤치마크 | [dashboard.html](../benchmarks/dashboard.html), [기술 검증 기록](../technical-validation.md), [가상 사용자 시뮬레이션](../benchmarks/persona-2026-12-09.json) |
+| 운영 주소 | https://gameweaver-production.up.railway.app (Railway 싱가포르, 앱 + MySQL. 배포 방법과 점검은 [6.5](#65-배포-완성도를-올린-방법-2026-12-11)) |
 | 설치·실행 방법 | [README 빠른 시작](../../README.md#빠른-시작) |

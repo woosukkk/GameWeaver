@@ -8,4 +8,6 @@
 | [ERD](erd.md) | 테이블 8개 관계도와 설계 판단 |
 | [시연 영상 대본](demo-script.md) | 5분 타임라인(시연 2분 40초), 녹화 준비, 편집 팁 |
 
+운영 주소: https://gameweaver-production.up.railway.app (Railway 싱가포르)
+
 다이어그램은 Mermaid로 작성해 GitHub에서 바로 그려집니다. 설치·실행은 [README 빠른 시작](../../README.md#빠른-시작)을 보세요.
