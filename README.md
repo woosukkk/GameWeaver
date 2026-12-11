@@ -14,6 +14,10 @@ Dynamic Harness 기반 게임 개발 태스크·인력 배분 AI입니다. 프�
 | --- | --- | --- |
 | ![AI가 빠진 것만 묻는 대화형 입력 (예시 대화)](docs/images/intake.png) | ![실행 계획 화면](docs/images/plan.png) | ![업무와 일정의 담당자별 카드](docs/images/schedule.png) |
 
+**지식 지도** ([열기](https://gameweaver-production.up.railway.app/knowledge-map.html)): 계획 근거로 쓰는 공개 자료 8,631건을 한 화면에 펼친 지도입니다. 점 하나가 자료 하나이고, 의미가 비슷한 자료끼리 모입니다.
+
+![지식 지도: 공개 자료 8,631건의 임베딩 분포와 유사 자료 패널](docs/images/knowledge-map.png)
+
 ### 핵심 기능
 
 - **대화형 입력**: AI가 빠진 항목만 하나씩 묻고, 사용자가 말하지 않은 값은 "확인 필요"로 남깁니다. 게임 이름은 AI가 정하지 않고 마지막에 후보 3개를 추천하며, 사용자가 고르거나 원하는 이름을 직접 적습니다. 요약에 동의해야만 계획 단계로 넘어갑니다. 완료 판단은 모델이 아니라 코드가 합니다.
@@ -42,11 +46,9 @@ Dynamic Harness 기반 게임 개발 태스크·인력 배분 AI입니다. 프�
 
 ### 기술 스택
 
-Python 3.11 표준 라이브러리 HTTP 서버 · MySQL(연결 풀, 버전형 마이그레이션) · OpenAI Responses API(`gpt-5.6-terra`, strict JSON Schema, 웹 검색 도구) · multilingual-e5-small + Qdrant Local 하이브리드 검색 · scikit-learn t-SNE 지식 지도(오프라인 빌드) · 순수 HTML/CSS/JS(5개 보기 + 지식 지도, 스트리밍 진행 표시) · Docker(CPU 전용 torch, 모델·벡터 인덱스 포함) · Railway(앱 + MySQL, 싱가포르) · GitHub Actions CI · Lighthouse·promptfoo 벤치마크
+Python 3.11 표준 라이브러리 HTTP 서버 · MySQL(연결 풀, 버전형 마이그레이션) · OpenAI Responses API(`gpt-5.6-terra`, strict JSON Schema, 웹 검색 도구) · multilingual-e5-small + Qdrant Local 하이브리드 검색 · scikit-learn t-SNE 지식 지도(오프라인 빌드) · 순수 HTML/CSS/JS(5개 보기 + 지식 지도, 스트리밍 진행 표시) · Railway(Dockerfile 빌드, CPU 전용 torch·모델·벡터 인덱스 포함, 앱 + MySQL, 싱가포르) · GitHub Actions CI · Lighthouse·promptfoo 벤치마크
 
 ### 빠른 시작
-
-**Docker로 실행 (MySQL 설치 불필요)**: [Docker Desktop](https://www.docker.com/products/docker-desktop/)을 켠 뒤 `start.bat`을 더블클릭하면 MySQL과 GameWeaver가 함께 실행되고 브라우저가 `http://localhost:8000`으로 열립니다. 종료는 `stop.bat`입니다. AI 계획을 쓰려면 `.env`에 `OPENAI_API_KEY`만 넣으면 되고, 없으면 규칙 기반 계획으로 동작합니다. Docker 이미지에는 로컬 실행과 같은 하이브리드 검색(키워드 + E5 벡터)이 들어 있습니다. 빌드할 때 고정 SHA의 E5 모델을 받아 `knowledge/`로 벡터 인덱스를 만들고, 실행 중에는 외부에 접속하지 않습니다. 이미지 크기를 줄이려고 CPU 전용 torch를 쓰며, 첫 빌드는 모델 다운로드 때문에 몇 분 걸립니다. 지식 지도는 `/knowledge-map.html`에서 볼 수 있습니다.
 
 **Railway 배포** (운영 중: https://gameweaver-production.up.railway.app, 싱가포르 리전): Railway는 `railway.json`(Config as Code)을 2026-12-01부터 읽지 않으므로 설정은 CLI로 합니다. Dockerfile은 자동으로 감지됩니다.
 
@@ -75,11 +77,27 @@ python app.py                 # http://localhost:8000
 
 ### 목차
 
-[제품 정의](#제품-정의) · [핵심 설계 원칙](#핵심-설계-원칙) · [Dynamic Harness](#dynamic-harness) · [LLM과 일반 코드의 책임 경계](#llm과-일반-코드의-책임-경계) · [구성](#구성) · [실행](#실행) · [명령어](#명령어) · [벤치마크와 성능 측정](#벤치마크와-성능-측정) · [API](#api) · [현재 구현 상태](#현재-구현-상태) · [개발 과정](#개발-과정) · [초기 기획 대비 달라진 점](#초기-기획-대비-달라진-점) · [향후 개선 계획](#향후-개선-계획)
+[지식 지도](#지식-지도) · [제품 정의](#제품-정의) · [핵심 설계 원칙](#핵심-설계-원칙) · [Dynamic Harness](#dynamic-harness) · [LLM과 일반 코드의 책임 경계](#llm과-일반-코드의-책임-경계) · [구성](#구성) · [실행](#실행) · [명령어](#명령어) · [벤치마크와 성능 측정](#벤치마크와-성능-측정) · [API](#api) · [현재 구현 상태](#현재-구현-상태) · [개발 과정](#개발-과정) · [초기 기획 대비 달라진 점](#초기-기획-대비-달라진-점) · [향후 개선 계획](#향후-개선-계획)
 
 **제출 문서**: [결과 보고서](docs/report/result-report.md) · [시스템 보고서](docs/report/system-report.md) · [화면설계서](docs/report/screen-design.md) · [ERD](docs/report/erd.md) · [시연 영상 대본](docs/report/demo-script.md)
 
 **문서**: [아키텍처](docs/architecture.md) · [기술 검증 기록](docs/technical-validation.md) · [데이터 수집](docs/data-sources.md) · [MVP 범위 검증](docs/mvp-scope-validation.md) · [파일럿 계획](docs/pilot-plan.md) · [벤치마크 결과](docs/benchmarks/)
+
+## 지식 지도
+
+AI 계획의 근거는 공개 자료 8,631건(GitHub 이슈 2,151 · Godot/Unreal 포럼 1,605 · itch.io 개발일지 4,387 · 정리 문서 33 · 이슈 예시 15 · 포스트모템 440)에서 검색합니다. 지식 지도는 이 자료가 무엇이고 어디에 몰려 있는지 보여 주는 화면입니다. 배포 서버의 [`/knowledge-map.html`](https://gameweaver-production.up.railway.app/knowledge-map.html)이나 로컬 `http://localhost:8000/knowledge-map.html`에서 열고, 로그인은 필요 없습니다.
+
+| 할 수 있는 것 | 방법 |
+| --- | --- |
+| 자료 분포 보기 | 모든 자료를 E5 임베딩으로 바꾼 뒤 t-SNE(코사인)로 2차원에 펼침. 가까운 점일수록 내용이 비슷함 |
+| 걸러 보기 | 출처(GitHub 이슈·엔진 포럼·itch.io 개발일지·정리 문서·포스트모템), 엔진 3개, 장르 7개 필터 |
+| 개발 분류 강조 | 이슈·포럼·개발일지 8,158건을 버그·기능 요청·그래픽·네트워크·UI 등 10개 분류로 자동 분류해 색으로 표시 |
+| 비슷한 자료 찾기 | 점을 누르면 원문 링크와 임베딩이 가장 가까운 자료 5건(유사도 포함) |
+| 빈 곳 확인 | 장르 × 엔진 자료 수 표. 21개 조합 모두 131건 이상 |
+
+분류는 라벨·포럼 카테고리가 있는 1,368건을 라벨 단어로 정하고, 나머지 6,790건은 분류별 임베딩 중심점과의 코사인 유사도로 배정합니다. 라벨 있는 글로 잰 leave-one-out 정확도는 45.5%(가장 많은 분류만 찍는 기준선 31.7%)라, 분류 색은 "대략 이런 글"이라는 안내로 봐야 합니다. t-SNE는 가까운 이웃만 보존하므로 멀리 떨어진 덩어리 사이의 거리에는 의미가 없습니다.
+
+지도 데이터(`web/knowledge-map.json`, 1.9MB, 배포 시 gzip 605KB)는 `python scripts/build_knowledge_map.py`로 오프라인에서 만듭니다(`requirements-rag.txt`에 더해 scikit-learn을 따로 설치). 서버는 파일만 내려 주므로 화면을 여는 데 모델이 필요 없습니다. Lighthouse는 배포 서버에서 100/100/100/99입니다.
 
 > 이 README는 실행 안내이자 프로젝트의 기준 기획서입니다. 개발자와 AI 에이전트는 작업 전에 아래 제품 원칙과 책임 경계를 먼저 확인합니다.
 
