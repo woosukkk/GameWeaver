@@ -21,11 +21,15 @@ class WebUITests(unittest.TestCase):
         self.assertIn('담당자·일정 추천', html)
         self.assertIn('@media (prefers-reduced-motion: reduce)', css)
         self.assertNotIn('/styles.css', html)
-        self.assertIn('src="/app.js?v=25"', html)
+        self.assertIn('src="/app.js?v=27"', html)
         # A signed-in reload must not flash the sign-in form: it starts hidden and is shown only when /api/auth/me says no user.
         self.assertIn('<main id="auth" class="auth" hidden>', html)
         self.assertIn("request('/api/auth/me').catch(()=>({user:null}))", js)
         self.assertIn("if(me.user)showUser(me.user);else authEl.hidden=false", js)
+        # AI-coding estimates are fractional; the total must not show float noise like 157.20000000000002.
+        self.assertIn("Math.round(data.tasks.reduce((sum,task)=>sum+task.estimated_hours,0)*10)/10", js)
+        # A `//` comment on a one-line statement silently disables the rest of it (12-12: the draft was never kept).
+        self.assertTrue(all("//" not in line.split("intakeDraft=turn.draft")[0] for line in js.splitlines() if "intakeDraft=turn.draft" in line))
         # The chat input hint follows the current question instead of keeping the opening example (user survey 12-12).
         self.assertIn("input.placeholder=turn.quick_replies[0]?`예: ${turn.quick_replies[0]}`:'답을 적어 주세요'", js)
         # Confirming saves the status once, then always opens who-does-what; an already confirmed plan just navigates.
