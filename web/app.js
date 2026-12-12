@@ -289,7 +289,7 @@ async function sendIntake(text){
   try{
     const turn=await request('/api/intake',{messages:intakeMessages,draft:intakeDraft,assumed:intakeAssumed,review_asked:intakeReviewAsked}).finally(()=>document.querySelector('#intake-log .thinking')?.remove());
     if(!intakeDraft){['name','features','description'].forEach(name=>{form.elements.namedItem(name).value=''});membersEl.replaceChildren()} // drop the sample project once the chat takes over
-    intakeMessages.push({role:'assistant',content:turn.reply});intakeBubble('assistant',turn.reply);input.placeholder=turn.quick_replies[0]?`예: ${turn.quick_replies[0]}`:'답을 적어 주세요';// the hint follows the current question, not the opening exampleintakeDraft=turn.draft;intakeAssumed=turn.assumed;intakeReviewAsked=turn.review_asked;fillForm(turn.draft,true);
+    intakeMessages.push({role:'assistant',content:turn.reply});intakeBubble('assistant',turn.reply);input.placeholder=turn.quick_replies[0]?`예: ${turn.quick_replies[0]}`:'답을 적어 주세요';/* the hint follows the current question, not the opening example */intakeDraft=turn.draft;intakeAssumed=turn.assumed;intakeReviewAsked=turn.review_asked;fillForm(turn.draft,true);
     quick.replaceChildren(...turn.quick_replies.map(label=>{const button=document.createElement('button');button.type='button';button.textContent=label;return button}));
     // The plan button appears only after the user approved the summary (the server decides `done`).
     document.querySelector('#intake-missing').textContent=turn.done?'준비 완료':turn.review_asked?'요약 확인 중':`남은 항목 ${turn.missing.length}개`;
