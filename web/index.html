@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="게임 프로젝트의 태스크와 팀 역할을 설계하는 Dynamic Harness">
-  <title>GameWeaver — 게임 개발팀 실행 계획</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237c3aed'/%3E%3Ctext x='16' y='21' font-family='Arial' font-weight='700' font-size='13' fill='white' text-anchor='middle'%3EGW%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="/ui.css?v=29">
+  <title>GameWeaver — 게임 개발팀 실행 계획</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237c3aed'/%3E%3Ctext x='16' y='21' font-family='Arial' font-weight='700' font-size='13' fill='white' text-anchor='middle'%3EGW%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" media="print" onload="this.media='all'"><link rel="stylesheet" href="/ui.css?v=30">
 </head>
 <body>
   <header class="topbar"><a class="brand" href="/"><span class="mark" aria-hidden="true">GW</span> GameWeaver</a><div class="account"><a class="nav-link" href="/knowledge-map.html">지식 지도</a><span class="status" id="server-status"><i></i> 연결 확인 중</span><span id="user-email"></span><button id="export-data" type="button" hidden>내 데이터 내보내기</button><button id="accept-invite" type="button" hidden>초대 수락</button><button id="logout" type="button" hidden>로그아웃</button></div></header>
@@ -24,7 +24,7 @@
     <section class="saved" id="saved" hidden><div class="section-head"><span>↻</span><div><h2>최근 계획</h2><p>저장된 계획을 다시 열 수 있습니다.</p></div></div><div id="saved-list" class="saved-list"></div></section>
     <section id="intake" class="panel intake" aria-labelledby="intake-title">
       <div class="panel-title"><div><p class="eyebrow">AI와 대화로 입력</p><h2 id="intake-title">어떤 게임을 만들고 싶어요?</h2></div><span id="intake-missing">필요한 것만 물어볼게요</span></div>
-      <ol id="intake-log" class="intake-log" aria-live="polite"><li class="assistant">장르, 기간, 팀 이야기를 편하게 적어 주세요. 빠진 건 제가 하나씩 물어볼게요.</li></ol>
+      <ol id="intake-log" class="intake-log" aria-live="polite"><li class="assistant">장르, 기간, 팀 이야기를 편하게 적어 주세요. 빠진 건 제가 하나씩 물어볼게요.<br><small>예: 친구 넷이서 8주 동안 유니티로 2D 로그라이크, 보스전은 꼭 넣고 싶어</small></li></ol>
       <div id="intake-quick" class="intake-quick"><button type="button">친구 셋이랑 4주 동안 로그라이크</button><button type="button">둘이서 공모전용 퍼즐 게임</button></div>
       <form id="intake-form" class="intake-row"><input id="intake-input" maxlength="1000" autocomplete="off" aria-label="AI에게 보낼 메시지" placeholder="예: 친구 셋이랑 한 달 동안 보스전 있는 로그라이크 만들고 싶어"><button type="submit">보내기</button></form>
       <div id="intake-done" class="intake-done" hidden><p id="intake-summary"></p><button id="intake-plan" type="button">이대로 계획 만들기 <b aria-hidden="true">→</b></button></div>
@@ -85,7 +85,7 @@
       <div class="result-actions"><span id="team-members"></span><button id="copy-markdown" type="button">Markdown 복사</button><button id="save-markdown" type="button">Markdown 저장</button><button id="invite-member" type="button">팀원 초대</button><button id="confirm-plan" type="button">이 계획 확정</button><button id="delete-project" class="danger" type="button">프로젝트 삭제</button></div><p id="invite-result"></p>
       </section>
       <section class="view" data-view="schedule" aria-label="업무와 일정">
-      <section class="panel people-panel"><div class="panel-title"><h3>담당자별 업무</h3><span id="validation"></span></div><div id="people" class="people"></div></section>
+      <section class="panel people-panel"><div class="panel-title"><h3>담당자별 업무</h3><span id="validation"></span></div><div id="load-compare" class="load-compare" role="list" aria-label="팀원별 배정 비율"></div><div id="people" class="people"></div></section>
       <section class="panel timeline-panel"><div class="panel-title"><h3>개발 일정</h3><span>선행 작업과 담당자 순서 반영</span></div><div id="timeline"></div></section>
       <section class="panel validation-panel"><div class="panel-title"><h3>검증 결과</h3></div><div id="validation-errors"></div></section>
       <section class="panel insight"><div class="panel-title"><h3>핵심 게임 루프</h3><span id="plan-version"></span></div><div id="core-loop" class="core-loop"></div><div id="ai-notice" class="notice" hidden></div></section>
@@ -103,5 +103,5 @@
     </section>
     </div>
   </main>
-  <footer>GameWeaver <span>게임 개발팀 업무 분배와 일정</span></footer><script src="/app.js?v=27"></script>
+  <footer>GameWeaver <span>게임 개발팀 업무 분배와 일정</span></footer><script src="/app.js?v=28"></script>
 </body></html>
