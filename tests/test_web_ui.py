@@ -14,18 +14,25 @@ class WebUITests(unittest.TestCase):
         css = (ROOT / "web" / "ui.css").read_text(encoding="utf-8")
         js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
 
-        self.assertIn('href="/ui.css?v=29"', html)
+        self.assertIn('href="/ui.css?v=30"', html)
         self.assertIn('게임 개발에서 <em>무엇을, 누가, 언제 만들지</em>', html)
         self.assertIn('게임 프로젝트 입력', html)
         self.assertIn('개발 업무 분해', html)
         self.assertIn('담당자·일정 추천', html)
         self.assertIn('@media (prefers-reduced-motion: reduce)', css)
         self.assertNotIn('/styles.css', html)
-        self.assertIn('src="/app.js?v=27"', html)
+        self.assertIn('src="/app.js?v=28"', html)
         # A signed-in reload must not flash the sign-in form: it starts hidden and is shown only when /api/auth/me says no user.
         self.assertIn('<main id="auth" class="auth" hidden>', html)
         self.assertIn("request('/api/auth/me').catch(()=>({user:null}))", js)
         self.assertIn("if(me.user)showUser(me.user);else authEl.hidden=false", js)
+        # Interview feedback 12-12: an input example, a table for the team, and a side-by-side load comparison.
+        self.assertIn("<small>예: 친구 넷이서 8주 동안 유니티로 2D 로그라이크", html)
+        self.assertIn("if(turn.missing.some(item=>item.startsWith('팀원')))", js)
+        self.assertIn("if(event.target.dataset.action==='table')openTeamTable();else sendIntake(event.target.textContent)", js,
+                      "the table button opens the form instead of being sent as a chat message")
+        self.assertIn('<div id="load-compare" class="load-compare" role="list" aria-label="팀원별 배정 비율">', html)
+        self.assertIn(".load-row {", css)
         # AI-coding estimates are fractional; the total must not show float noise like 157.20000000000002.
         self.assertIn("Math.round(data.tasks.reduce((sum,task)=>sum+task.estimated_hours,0)*10)/10", js)
         # A `//` comment on a one-line statement silently disables the rest of it (12-12: the draft was never kept).
