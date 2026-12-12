@@ -33,7 +33,8 @@ def _normalize(payload):
     project.setdefault("available_assets", [])
     project.setdefault("constraints", [])
     project.setdefault("use_ai", False)
-    project.setdefault("ai_coding", False)
+    if project.get("ai_coding") is None:  # not asked yet (e.g. an unfinished chat draft) means no adjustment
+        project["ai_coding"] = False
     if not isinstance(project["ai_coding"], bool):
         raise ValueError("'ai_coding'은 true 또는 false여야 합니다.")
     weeks = project.get("duration_weeks")

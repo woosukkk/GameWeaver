@@ -6,7 +6,7 @@ from gameweaver.intake import MAX_MESSAGES, clean_draft, intake_turn, missing
 
 
 def model_project(**overrides):
-    project = {"name": None, "genre": None, "engine": None, "dimension": None, "platform": None, "duration_weeks": None,
+    project = {"name": None, "genre": None, "engine": None, "dimension": None, "platform": None, "duration_weeks": None, "ai_coding": None,
                "goal": None, "content_scale": None, "mandatory_features": [], "excluded_features": [], "reference_games": [],
                "constraints": [], "description": None}
     return {**project, **overrides}
@@ -14,7 +14,7 @@ def model_project(**overrides):
 
 COMPLETE = {
     "project": model_project(name="Dungeon Loop", genre="Roguelike", engine="Unity", dimension="2D", duration_weeks=4, goal="MVP",
-                             mandatory_features=["Boss Battle"], description="던전을 돌고 보스를 잡는 로그라이크"),
+                             mandatory_features=["Boss Battle"], description="던전을 돌고 보스를 잡는 로그라이크", ai_coding=False),
     "members": [
         {"name": "민수", "skills": [{"name": "Programming", "level": 4}], "available_hours_per_week": 12, "preferred_roles": []},
         {"name": "지수", "skills": [{"name": "Art", "level": 4}], "available_hours_per_week": 10, "preferred_roles": ["Artist"]},
@@ -57,9 +57,22 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(once, clean_draft(once))
         self.assertEqual([], missing(once))
 
-    def test_missing_lists_team_second_and_requires_two_ready_members(self):
+    def test_missing_asks_period_before_team_and_requires_two_ready_members(self):
         draft = clean_draft({"project": model_project(), "members": COMPLETE["members"][:1]})
-        self.assertEqual(["genre", "members"], missing(draft)[:2])
+        self.assertEqual(["genre", "duration_weeks", "members", "ai_coding"], missing(draft)[:4],
+                         "the period comes first so weekly hours can be suggested to fit it")
+
+    def test_ai_coding_is_asked_and_no_is_a_real_answer(self):
+        unanswered = clean_draft({"project": model_project(ai_coding="yes"), "members": []})
+        self.assertIsNone(unanswered["project"]["ai_coding"], "only true/false are kept")
+        self.assertIn("ai_coding", missing(unanswered))
+        answered = clean_draft({"project": {**COMPLETE["project"]}, "members": COMPLETE["members"]})
+        self.assertFalse(answered["project"]["ai_coding"])
+        self.assertNotIn("ai_coding", missing(answered), "'안 써요' (false) completes the item")
+        result, agent = turn({"reply": "AI 코딩 도구를 쓰나요?", "quick_replies": ["네, 많이 써요", "안 써요"], "assumed": [],
+                              "user_confirmed": False, "project": model_project(genre="Roguelike"), "members": []})
+        self.assertIn("AI 코딩 도구 사용 여부", result["missing"])
+        self.assertIn("Codex", agent.bodies[0]["instructions"])
 
     def test_turn_returns_question_draft_and_gaps(self):
         result, agent = turn({"reply": "좋아요! 팀은 몇 명이에요?", "quick_replies": ["2명", "3명", "4명"], "assumed": [], "user_confirmed": True,
