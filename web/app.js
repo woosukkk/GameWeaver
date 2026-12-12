@@ -41,7 +41,8 @@ function fillForm(data,partial=false) {
   const project=data.project||{};
   const fields={name:project.name,genre:project.genre,engine:project.engine,dimension:project.dimension,platform:project.platform,duration:project.duration_weeks,deadline:project.deadline,goal:project.goal,contentScale:project.content_scale,references:project.reference_games,features:project.mandatory_features,excluded:project.excluded_features,completed:project.completed_features,assets:project.available_assets,constraints:project.constraints,description:project.description};
   Object.entries(fields).forEach(([name,value])=>{const field=form.elements.namedItem(name);if(field&&!(partial&&value==null))field.value=Array.isArray(value)?value.join(', '):(value??'')});
-  if(!partial){form.elements.namedItem('useAi').checked=project.use_ai!==false;form.elements.namedItem('aiCoding').checked=project.ai_coding===true}
+  if(!partial)form.elements.namedItem('useAi').checked=project.use_ai!==false;
+  if(!partial||typeof project.ai_coding==='boolean')form.elements.namedItem('aiCoding').checked=project.ai_coding===true; // the chat asks this too
   if(!data.members?.length)return; // a partial intake draft keeps the cards already on screen
   const kept=partial?Object.fromEntries(input().members.map(member=>[member.name,member])):{}; // chat drafts don't carry these extra fields
   membersEl.replaceChildren();
@@ -288,7 +289,7 @@ async function sendIntake(text){
   try{
     const turn=await request('/api/intake',{messages:intakeMessages,draft:intakeDraft,assumed:intakeAssumed,review_asked:intakeReviewAsked}).finally(()=>document.querySelector('#intake-log .thinking')?.remove());
     if(!intakeDraft){['name','features','description'].forEach(name=>{form.elements.namedItem(name).value=''});membersEl.replaceChildren()} // drop the sample project once the chat takes over
-    intakeMessages.push({role:'assistant',content:turn.reply});intakeBubble('assistant',turn.reply);intakeDraft=turn.draft;intakeAssumed=turn.assumed;intakeReviewAsked=turn.review_asked;fillForm(turn.draft,true);
+    intakeMessages.push({role:'assistant',content:turn.reply});intakeBubble('assistant',turn.reply);input.placeholder=turn.quick_replies[0]?`예: ${turn.quick_replies[0]}`:'답을 적어 주세요';// the hint follows the current question, not the opening exampleintakeDraft=turn.draft;intakeAssumed=turn.assumed;intakeReviewAsked=turn.review_asked;fillForm(turn.draft,true);
     quick.replaceChildren(...turn.quick_replies.map(label=>{const button=document.createElement('button');button.type='button';button.textContent=label;return button}));
     // The plan button appears only after the user approved the summary (the server decides `done`).
     document.querySelector('#intake-missing').textContent=turn.done?'준비 완료':turn.review_asked?'요약 확인 중':`남은 항목 ${turn.missing.length}개`;

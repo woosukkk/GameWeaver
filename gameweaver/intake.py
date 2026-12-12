@@ -23,8 +23,9 @@ PLATFORMS = ["PC", "Mobile", "Web", "Console"]
 SCALES = ["소규모", "중규모", "대규모"]
 MAX_MESSAGES = 30
 MAX_MESSAGE_LENGTH = 1000
-# Ask order: what game, who builds it, how long, then the details.
-REQUIRED_LABELS = {"genre": "장르", "members": "팀원(2명 이상: 이름·잘하는 것·주당 시간)", "duration_weeks": "개발 기간",
+# Ask order: what game, how long, who builds it (weekly hours can then fit the period), then the details.
+REQUIRED_LABELS = {"genre": "장르", "duration_weeks": "개발 기간", "members": "팀원(2명 이상: 이름·잘하는 것·주당 시간)",
+                   "ai_coding": "AI 코딩 도구 사용 여부",
                    "goal": "목표", "engine": "게임 엔진", "dimension": "2D/3D", "mandatory_features": "필수 기능",
                    "description": "핵심 게임 루프", "name": "프로젝트명"}
 # The user must state or approve these; a value the model filled on its own stays "to confirm" until they do.
@@ -45,6 +46,7 @@ _PROJECT_FIELDS = {
     "dimension": _nullable({"enum": DIMENSIONS}),
     "platform": _nullable({"enum": PLATFORMS}),
     "duration_weeks": _nullable({"type": "integer", "minimum": 1, "maximum": 52}),
+    "ai_coding": {"type": ["boolean", "null"]},
     "goal": _nullable({"enum": GOALS}),
     "content_scale": _nullable({"enum": SCALES}),
     "mandatory_features": _TEXT_LIST, "excluded_features": _TEXT_LIST, "reference_games": _TEXT_LIST, "constraints": _TEXT_LIST,
@@ -89,6 +91,10 @@ INSTRUCTIONS = (
     "- The game title is the user's choice and is asked last. Keep `name` null unless the user typed or picked a title. "
     "When MISSING is only 프로젝트명, suggest 3 short titles that fit this game in your question and as quick_replies, "
     "and tell them they can also type a name they want.\n"
+    "- When asking for the team, the period is already known: suggest weekly hours per person that fit the period and goal "
+    "(a short period usually needs more hours) in the question and quick_replies.\n"
+    "- `ai_coding`: whether the team writes code with AI coding tools (Copilot, Cursor, Codex, Claude Code ...). It shortens "
+    "programming estimates. Keep it null until the user answers; ask once with quick_replies like '네, 많이 써요' and '안 써요'.\n"
     "- Team members need a name, skills and weekly hours. Use these skill names when they fit: "
     + ", ".join(SKILL_NAMES) + " (the engine names are for engine experience). Levels are 0-5 (3 = can do it alone). Turn plain descriptions like '그림 잘 그림' into skills.\n"
     "- mandatory_features: when a feature means the same as one of these task names, write that exact English name: "
@@ -96,7 +102,7 @@ INSTRUCTIONS = (
     "- Use only the allowed enum values and null for unknown fields. Do not ask about optional fields (platform, scale, "
     "references, exclusions, constraints); only record them when mentioned.\n"
     "- When nothing is missing or assumed after your update, your reply must be a short summary of the whole draft "
-    "(game, team with roles and hours, period, goal, engine, 2D/3D, must-have features) ending with '이대로 계획을 만들까요?', "
+    "(game, team with roles and hours, period, goal, engine, 2D/3D, must-have features, AI coding tools yes/no) ending with '이대로 계획을 만들까요?', "
     "with quick_replies like '좋아요' and '수정할게요'.\n"
     "- Set user_confirmed=true only when REVIEW_ASKED is true and the user's latest message clearly approves that summary. "
     "If they change something, apply it, keep user_confirmed=false and summarize again.\n"
@@ -140,6 +146,7 @@ def clean_draft(raw):
             "name": _text(project.get("name"), 80), "genre": choice("genre", GENRES), "engine": choice("engine", ENGINES),
             "dimension": choice("dimension", DIMENSIONS), "platform": choice("platform", PLATFORMS),
             "duration_weeks": _number(project.get("duration_weeks"), 1, 52), "goal": choice("goal", GOALS),
+            "ai_coding": project.get("ai_coding") if isinstance(project.get("ai_coding"), bool) else None,
             "content_scale": choice("content_scale", SCALES),
             "mandatory_features": _texts(project.get("mandatory_features")), "excluded_features": _texts(project.get("excluded_features")),
             "reference_games": _texts(project.get("reference_games")), "constraints": _texts(project.get("constraints")),
@@ -152,7 +159,8 @@ def clean_draft(raw):
 def missing(draft):
     project, members = draft["project"], draft["members"]
     team_ready = len(members) >= 2 and all(member["skills"] and member["available_hours_per_week"] for member in members)
-    filled = {key: team_ready if key == "members" else project[key] for key in REQUIRED_LABELS}
+    filled = {key: team_ready if key == "members" else project[key] is not None if key == "ai_coding" else project[key]
+              for key in REQUIRED_LABELS}  # "no AI tools" (False) is an answer
     return [key for key, value in filled.items() if not value]
 
 
