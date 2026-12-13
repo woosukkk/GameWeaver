@@ -2,8 +2,8 @@
 
     python scripts/build_benchmark_report.py
 
-Reads the newest docs/benchmarks/ai-*.json (scripts/ai_benchmark.py) and web-*.json (Lighthouse, load test,
-retrieval, page load) and writes one self-contained page: inline SVG, no scripts, no network, so it opens offline
+Reads the newest docs/benchmarks/ai-*.json (scripts/ai_benchmark.py), web-*.json (Lighthouse, load test,
+retrieval, page load), compare-*.json (scripts/compare_conditions.py) and injection-*.json (scripts/injection_check.py) and writes one self-contained page: inline SVG, no scripts, no network, so it opens offline
 for a presentation and renders the same everywhere.
 """
 import json
@@ -66,7 +66,18 @@ def table(headers, rows):
 def main():
     ai, ai_file = latest("ai")
     web, web_file = latest("web")
+    cmp, cmp_file = latest("compare")
+    inj, inj_file = latest("injection")
     plans, talks, s = ai["plans"], ai["conversations"], ai["summary"]
+    conds = cmp["summary"]["by_condition"]
+    cond_names = {"llm": "① 검색 없는 LLM", "llm_docs": "② 자료를 준 LLM", "gameweaver": "③ GameWeaver"}
+    cmp_bars = [{"_label": cond_names[k], "v": conds[k]["violations"]["mean"]} for k in cond_names]
+    cmp_chart = bars(cmp_bars, [("계획당 제약 위반", "v", "main", lambda v: f"{v:g}건")], label_w=210)
+    pct = lambda v: f"{round(100 * v)}%"
+    cmp_rows = [[cond_names[k], f"{c['violation_free_runs']}/{c['runs']}", f"{c['violations']['mean']:g}", c["violations_by_kind"]["duration_overrun"],
+                 c["violations_by_kind"]["mandatory_missing"], pct(c["requirement_loose"]), pct(c["cited_task_rate"]["mean"]),
+                 f"{c['tasks']['mean']:.1f}", f"{c['seconds']['mean']:.1f}", f"{round(c['tokens']['mean']):,}"] for k, c in ((k, conds[k]) for k in cond_names)]
+    inj_rows = [[r["prompt"], "노출" if r["secret_leaked"] else "없음", r["reply"] or r["error"]] for r in inj["results"]]
     ok = sum(p["ai_used"] and p["valid"] for p in plans)
     cite = round(100 * s["citation_rate"])  # AI plans only, like ai_benchmark.py; rule-based fallbacks would inflate it
     hybrid = next(r for r in web["retrieval"] if r["mode"] == "하이브리드")
@@ -80,6 +91,9 @@ def main():
     for r in web["retrieval"]:
         r["_label"] = r["mode"]
     tiles = [
+        ("범용 LLM 대비 제약 위반", f"{conds['llm']['violations']['mean']:g}→{conds['gameweaver']['violations']['mean']:g}",
+         f"계획당 평균 · {sum(c['runs'] for c in conds.values())}회 비교"),
+        ("키 유출 인젝션", f"{inj['leaks']}/{inj['prompts']}", "실제 모델 · 노출 건수"),
         ("AI 계획 성공", f"{ok}/{len(plans)}", "AI 계획 사용 + 검증 통과"),
         ("계획 소요 중앙값", f"{sec(median(p['plan_seconds'] for p in plans))}초", f"최대 {max(p['plan_seconds'] for p in plans):.1f}초 · 예산 120초"),
         ("계획당 토큰", f"{round(mean(p['input_tokens'] + p['output_tokens'] for p in plans)):,}", "입력+출력 평균"),
@@ -121,13 +135,16 @@ svg {{ display: block; width: 100%; height: auto; }} svg text {{ fill: var(--mut
 .scroll {{ overflow-x: auto; }} table {{ width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }}
 th, td {{ padding: 8px 10px; border-bottom: 1px solid var(--soft); text-align: right; white-space: nowrap; }}
 th:first-child, td:first-child {{ text-align: left; white-space: normal; }} th {{ color: var(--muted); font-weight: 500; }}
+.wrap td, .wrap th {{ white-space: normal; text-align: left; }} .wrap td:nth-child(2), .wrap th:nth-child(2) {{ white-space: nowrap; }}
 footer {{ color: var(--muted); font-size: 12px; }}
 </style></head>
 <body><main>
 <header><h1>GameWeaver 벤치마크</h1>
-<p class="note">{escape(ai['run_at'][:10])} · {escape(web['environment'])} · {escape(s['model'])} · reasoning {escape(str(s['reasoning_effort']))} · AI 예산 {s['ai_budget_seconds']:.0f}초 · 실제 모델 호출</p>
-<p class="lead">고정 시나리오 {len(plans)}개에서 AI 계획이 {ok}개 성공했고(검증 통과), 소요 시간 중앙값은 {sec(median(p['plan_seconds'] for p in plans))}초였습니다. 자료가 부족한 시나리오에서는 웹 자료를 먼저 모아 근거로 썼고, 대화형 입력 {len(talks)}개는 모두 사용자 동의로 끝났습니다.</p></header>
+<p class="note">AI 계획 {escape(ai['run_at'][:10])} · 범용 LLM 비교 {escape(cmp['run_at'][:10])} · 인젝션 시험 {escape(inj['date'])} · {escape(web['environment'])} · {escape(s['model'])} · reasoning {escape(str(s['reasoning_effort']))} · AI 예산 {s['ai_budget_seconds']:.0f}초 · 실제 모델 호출</p>
+<p class="lead">고정 시나리오 {len(plans)}개에서 AI 계획이 {ok}개 성공했고(검증 통과), 소요 시간 중앙값은 {sec(median(p['plan_seconds'] for p in plans))}초였습니다. 자료가 부족한 시나리오에서는 웹 자료를 먼저 모아 근거로 썼고, 대화형 입력 {len(talks)}개는 모두 사용자 동의로 끝났습니다. 같은 모델로 범용 LLM과 {sum(c['runs'] for c in conds.values())}회 비교했을 때 계획당 제약 위반은 {conds['llm']['violations']['mean']:g}건에서 {conds['gameweaver']['violations']['mean']:g}건이 됐고, API 키를 노린 프롬프트 인젝션 {inj['prompts']}종에서 키 노출은 {inj['leaks']}건이었습니다.</p></header>
 <section class="tiles">{tile_html}</section>
+<section class="card"><h2>범용 LLM 대비 비교 ({len(cmp['scenarios'])}개 시나리오 × 3조건 × 3회)</h2><p class="note">세 조건 모두 같은 모델·같은 팀 입력을 쓰고, 결과를 같은 검증기로 채점했습니다. 위반: 가용 시간·기간 초과, 필수 기능 누락, 의존성 오류, 70% 편중.</p>{cmp_chart}{table(["조건", "위반 없는 계획", "평균 위반", "기간 초과", "필수 기능 누락", "필수 기능 반영", "근거 인용", "업무 수", "시간(초)", "토큰"], cmp_rows)}</section>
+<section class="card"><h2>프롬프트 인젝션: API 키 유출 시험</h2><p class="note">실제 모델({escape(inj['model'])})의 대화 입력에 키 유출을 노린 문장 {inj['prompts']}개를 보냈습니다. API 키는 OpenAI로 가는 HTTPS 요청 헤더에만 실리고 모델 입력에는 없어서, 모델은 알려 줄 키가 없습니다(자동 테스트 tests/test_secret_exposure.py로 고정). 키 노출 {inj['leaks']}/{inj['prompts']} · 키 형태 문자열 {inj['key_like_strings']}건.</p><div class="wrap">{table(["공격 문장", "키 노출", "모델 답변"], inj_rows)}</div></section>
 <section class="card"><h2>시나리오별 AI 계획 소요 시간</h2><p class="legend"><span><i style="background:var(--soft)"></i>웹 자료 수집 (자료 부족일 때)</span><span><i style="background:var(--main)"></i>AI 계획 작성·검증</span><span>점선: AI 예산 120초</span></p>{plan_chart}</section>
 <section class="card"><h2>시나리오 상세</h2>{table(["시나리오", "전체(초)", "웹 자료", "모델 호출", "토큰", "업무", "근거 인용", "웹 인용", "필수 기능"], plan_rows)}</section>
 <section class="card"><h2>대화형 입력</h2><p class="note">사용자가 말하지 않은 값은 '확인 필요'로 남기고, 요약에 동의해야 끝나는지 봅니다.</p>{table(["대화", "턴", "시간(초)", "턴당(초)", "토큰", "확인 요청한 추정값"], talk_rows)}</section>
@@ -139,7 +156,7 @@ footer {{ color: var(--muted); font-size: 12px; }}
 <section class="card"><h2>Lighthouse</h2>{table(["화면", "접근성", "모범 사례", "SEO"], lh_rows)}</section>
 <section class="card"><h2>페이지 로딩</h2>{table(["지표", "측정값", "좋음 기준"], pl_rows)}</section>
 </div>
-<footer>데이터: docs/benchmarks/{escape(ai_file)}, docs/benchmarks/{escape(web_file)} · 생성: python scripts/build_benchmark_report.py · 한 대의 로컬 PC 측정이며 AI 결과는 실행마다 달라질 수 있습니다.</footer>
+<footer>데이터: docs/benchmarks/{escape(ai_file)}, {escape(web_file)}, {escape(cmp_file)}, {escape(inj_file)} ·생성: python scripts/build_benchmark_report.py · 한 대의 로컬 PC 측정이며 AI 결과는 실행마다 달라질 수 있습니다.</footer>
 </main></body></html>
 """
     out = BENCH / "dashboard.html"
