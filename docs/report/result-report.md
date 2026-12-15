@@ -38,7 +38,7 @@
 | 화면 품질 | Lighthouse 접근성·모범 사례·SEO 100점(로컬·배포 서버) | 6장 |
 | 테스트·CI | 자동 테스트 Python 168개 + JS 5개 파일 모두 통과, PR마다 GitHub Actions | 6장 |
 | 보안 | 위협 15종 대응과 배포 서버 점검 | [6.7](#67-보안-설계와-점검-2026-12-11-기준) |
-| 시연 | 5분 44초 시연 영상(배포본과 같은 코드로 녹화), 내레이션 대본 | [demo-script.md](demo-script.md) |
+| 시연 | 5분 30초 시연 영상(배포본과 같은 코드로 녹화), 내레이션 대본 | [demo-script.md](demo-script.md) |
 
 ## 2. 문제 정의
 
@@ -508,7 +508,7 @@ GameWeaver가 지키는 것은 네 가지입니다.
 | 시스템 보고서 | [system-report.md](system-report.md) |
 | 화면설계서 | [screen-design.md](screen-design.md) |
 | ERD | [erd.md](erd.md) |
-| 시연 영상 | 5분 44초 MP4(별도 제출, 배포본과 같은 코드로 녹화). 대본·타임라인은 [demo-script.md](demo-script.md) |
+| 시연 영상 | 5분 30초 MP4(별도 제출, 배포본과 같은 코드로 녹화). 대본·타임라인은 [demo-script.md](demo-script.md) |
 | 벤치마크 | [범용 LLM 대비 비교 실험](../benchmarks/compare-2026-12-12.md), [dashboard.html](../benchmarks/dashboard.html), [기술 검증 기록](../technical-validation.md), [가상 사용자 시뮬레이션](../benchmarks/persona-2026-12-09.json) |
 | 운영 주소 | https://gameweaver-production.up.railway.app (Railway 싱가포르, 앱 + MySQL. 배포 방법과 점검은 [6.5](#65-배포-완성도를-올린-방법-2026-12-11)) |
 | 사용자 인터뷰 | [설문지](../interview/interview-form.docx), 응답지 [박채연](../interview/responses/2026-12-12_박채연.docx) · [이가은](../interview/responses/2026-12-12_이가은.docx) (12-12, 대면, 서명), 정리는 3.3 |

@@ -6,7 +6,7 @@
 | [시스템 보고서](system-report.md) | 전체 구성도, 구성 요소, 계획 생성 흐름, AI 설계, 보안, 품질 보증, 실행 환경 |
 | [화면설계서](screen-design.md) | 화면 흐름, 화면별 요소·동작·API (로그인 + 5개 보기 + 지식 지도) |
 | [ERD](erd.md) | 테이블 8개 관계도와 설계 판단 |
-| [시연 영상 대본](demo-script.md) | 5분 44초 녹화본의 장면별 타임라인과 내레이션 |
+| [시연 영상 대본](demo-script.md) | 5분 30초 시연 영상의 장면별 타임라인과 내레이션 |
 
 운영 주소: https://gameweaver-production.up.railway.app (Railway 싱가포르)
 
